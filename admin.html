@@ -1,0 +1,1098 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Adetams Admin Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Montserrat:wght@600;700;800;900&display=swap">
+<style>
+  :root {
+    --bg: #F8F2E8;
+    --card: #FFFDF9;
+    --choc: #33110E;
+    --maroon: #681B14;
+    --gold: #F6C04A;
+    --gold-deep: #B9812A;
+    --ink: #2A120F;
+    --muted: #6E5550;
+    --line: rgba(51, 17, 14, .14);
+    --ok: #196F3D;
+    --ok-bg: #E6F6EC;
+    --warn: #8A5300;
+    --warn-bg: #FFF3D1;
+    --info: #1B4F72;
+    --info-bg: #E8F2FA;
+    --display: "Montserrat", sans-serif;
+    --body: "DM Sans", sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: var(--body);
+    background: var(--bg);
+    color: var(--ink);
+    line-height: 1.45;
+  }
+
+  .top {
+    background: var(--choc);
+    color: #FFFDF9;
+    border-bottom: 3px solid var(--gold-deep);
+    position: sticky;
+    top: 0;
+    z-index: 50;
+  }
+  .wrap {
+    max-width: 1160px;
+    margin: 0 auto;
+    padding: 0 18px;
+  }
+  .top .wrap {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 68px;
+    flex-wrap: wrap;
+  }
+  .brand {
+    color: inherit;
+    text-decoration: none;
+  }
+  .brand b {
+    font-family: var(--display);
+    font-size: 1.05rem;
+    letter-spacing: .04em;
+    color: #FFD982;
+    display: block;
+  }
+  .brand small {
+    font-size: .72rem;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    opacity: .85;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    border: none;
+    border-radius: 10px;
+    padding: 9px 14px;
+    font-family: var(--body);
+    font-weight: 700;
+    font-size: .86rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+    transition: transform .12s ease, opacity .15s ease;
+  }
+  .btn:active { transform: scale(.98); }
+  .btn-gold { background: var(--gold); color: var(--choc); }
+  .btn-line {
+    background: transparent;
+    color: #FFFDF9;
+    border: 1.5px solid rgba(255, 217, 130, .45);
+  }
+  .btn-dark { background: var(--choc); color: #FFD982; }
+  .btn-soft {
+    background: #F2E7D5;
+    color: var(--choc);
+    border: 1px solid var(--line);
+  }
+  .btn-wa { background: #1B5E20; color: #FFFFFF; }
+
+  /* Login Gate */
+  .login-wrap {
+    min-height: calc(100vh - 72px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 16px;
+  }
+  .login-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-top: 5px solid var(--gold-deep);
+    border-radius: 20px;
+    padding: 28px 24px;
+    max-width: 410px;
+    width: 100%;
+    box-shadow: 0 14px 36px rgba(51, 17, 14, .08);
+  }
+  .login-card h1 {
+    margin: 0 0 6px;
+    font-family: var(--display);
+    font-size: 1.35rem;
+    color: var(--choc);
+  }
+  .login-card p {
+    margin: 0 0 18px;
+    font-size: .9rem;
+    color: var(--muted);
+  }
+  .field {
+    margin-bottom: 12px;
+  }
+  .field label {
+    display: block;
+    font-size: .8rem;
+    font-weight: 700;
+    color: var(--choc);
+    margin-bottom: 4px;
+  }
+  .field input {
+    width: 100%;
+    padding: 10px 12px;
+    border-radius: 10px;
+    border: 1.5px solid var(--line);
+    background: #FFFFFF;
+    font: inherit;
+    color: var(--ink);
+  }
+  .pw-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+  }
+  .pw-box input {
+    padding-right: 68px;
+  }
+  .pw-toggle {
+    position: absolute;
+    right: 8px;
+    background: #F2E7D5;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    padding: 4px 9px;
+    font-size: .75rem;
+    font-weight: 700;
+    color: var(--choc);
+    cursor: pointer;
+  }
+  .link-row {
+    display: flex;
+    justify-content: flex-end;
+    margin: -4px 0 10px;
+  }
+  .text-link {
+    background: none;
+    border: none;
+    padding: 0;
+    color: var(--maroon);
+    font: inherit;
+    font-size: .82rem;
+    font-weight: 700;
+    text-decoration: underline;
+    cursor: pointer;
+  }
+  .login-err {
+    color: #9E1B1B;
+    font-size: .84rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    min-height: 20px;
+  }
+  .login-ok {
+    color: var(--ok);
+    font-size: .84rem;
+    font-weight: 700;
+    margin-bottom: 10px;
+    min-height: 20px;
+  }
+
+  /* Modals */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 150;
+    background: rgba(20, 7, 5, .72);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.on {
+    display: flex;
+  }
+  .modal-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-top: 5px solid var(--gold-deep);
+    border-radius: 18px;
+    padding: 24px 22px;
+    max-width: 400px;
+    width: 100%;
+    position: relative;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, .3);
+  }
+  .modal-card h2 {
+    margin: 0 0 6px;
+    font-family: var(--display);
+    font-size: 1.15rem;
+    color: var(--choc);
+  }
+  .modal-card p {
+    margin: 0 0 14px;
+    font-size: .88rem;
+    color: var(--muted);
+  }
+  .modal-close {
+    position: absolute;
+    top: 12px;
+    right: 14px;
+    background: none;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    color: var(--choc);
+    cursor: pointer;
+  }
+
+  /* Dashboard */
+  #dashboardView {
+    display: none;
+    padding: 24px 0 56px;
+  }
+
+  .live-banner {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #FFF3D1;
+    border: 1.5px solid var(--gold-deep);
+    color: var(--choc);
+    padding: 12px 16px;
+    border-radius: 14px;
+    margin-bottom: 16px;
+    font-weight: 700;
+    font-size: .9rem;
+  }
+  .live-banner.on { display: flex; }
+
+  .stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 16px;
+  }
+  .stat small {
+    font-size: .75rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+    font-weight: 700;
+  }
+  .stat b {
+    display: block;
+    font-family: var(--display);
+    font-size: 1.45rem;
+    color: var(--choc);
+    margin-top: 4px;
+  }
+
+  .toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 16px;
+  }
+  .tabs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .tab {
+    padding: 8px 14px;
+    border-radius: 999px;
+    border: 1.5px solid var(--choc);
+    background: transparent;
+    color: var(--choc);
+    font-weight: 700;
+    font-size: .84rem;
+    cursor: pointer;
+  }
+  .tab.active {
+    background: var(--choc);
+    color: #FFD982;
+  }
+
+  .orders-list {
+    display: grid;
+    gap: 14px;
+  }
+  .order-card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-left: 5px solid var(--gold-deep);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 6px 20px rgba(51, 17, 14, .05);
+  }
+  .order-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    flex-wrap: wrap;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line);
+  }
+  .order-id {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: 1.05rem;
+    color: var(--choc);
+  }
+  .badges {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  .badge {
+    font-size: .75rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 999px;
+    text-transform: uppercase;
+    letter-spacing: .04em;
+  }
+  .badge-paid { background: var(--ok-bg); color: var(--ok); }
+  .badge-prep { background: var(--warn-bg); color: var(--warn); }
+  .badge-dispatch { background: var(--info-bg); color: var(--info); }
+  .badge-done { background: #ECECEC; color: #333333; }
+
+  .order-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+    margin: 14px 0;
+  }
+  .box {
+    background: #FAF3E8;
+    border-radius: 12px;
+    padding: 12px 14px;
+  }
+  .box h4 {
+    margin: 0 0 6px;
+    font-size: .78rem;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    color: var(--muted);
+  }
+  .item-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: .9rem;
+    padding: 3px 0;
+  }
+  .total-line {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 800;
+    font-size: .98rem;
+    color: var(--choc);
+    margin-top: 6px;
+    padding-top: 6px;
+    border-top: 1px dashed var(--line);
+  }
+
+  .countdown-chip {
+    font-family: var(--display);
+    font-weight: 800;
+    font-size: .92rem;
+    color: var(--maroon);
+  }
+
+  .order-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid var(--line);
+  }
+
+  .empty-state {
+    background: var(--card);
+    border: 1px dashed var(--line);
+    border-radius: 16px;
+    padding: 36px 20px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: var(--choc);
+    color: #FFD982;
+    padding: 11px 16px;
+    border-radius: 10px;
+    font-weight: 700;
+    font-size: .88rem;
+    opacity: 0;
+    transform: translateY(10px);
+    transition: opacity .2s ease, transform .2s ease;
+    pointer-events: none;
+    z-index: 200;
+  }
+  .toast.on {
+    opacity: 1;
+    transform: translateY(0);
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="index.html">
+      <div>
+        <b>ADETAMS ADMIN</b>
+        <small id="syncIndicator">Auto-Sync Ready &bull; 45m Prep Desk</small>
+      </div>
+    </a>
+    <div class="top-actions" id="authActions" style="display:none">
+      <button type="button" class="btn btn-gold" id="seedDemoBtn">+ Add Sample Order</button>
+      <button type="button" class="btn btn-line" id="openChangePassBtn">Change Password</button>
+      <button type="button" class="btn btn-line" id="logoutBtn">Log Out</button>
+    </div>
+  </div>
+</header>
+
+<!-- ADMIN LOGIN GATE -->
+<section class="login-wrap" id="loginScreen" aria-label="Admin login">
+  <form class="login-card" id="loginForm">
+    <h1>Admin Sign In</h1>
+    <p>Sign in to view incoming orders, arrival times, 45-minute prep timers, and dispatch updates.</p>
+
+    <div class="field">
+      <label for="adminEmail">Admin Email</label>
+      <input id="adminEmail" type="email" required autocomplete="username" placeholder="adetoun@adetams.ng">
+    </div>
+    <div class="field">
+      <label for="adminPassword">Password</label>
+      <div class="pw-box">
+        <input id="adminPassword" type="password" required autocomplete="current-password" placeholder="Enter your password">
+        <button type="button" class="pw-toggle" data-toggle-pw="adminPassword" aria-label="Show password">Show</button>
+      </div>
+    </div>
+
+    <div class="link-row">
+      <button type="button" class="text-link" id="openForgotBtn">Forgot password?</button>
+    </div>
+
+    <div class="login-err" id="loginErr"></div>
+    <button type="submit" class="btn btn-gold" style="width:100%;justify-content:center">
+      Sign In to Dashboard
+    </button>
+  </form>
+</section>
+
+<!-- FORGOT / RESET PASSWORD MODAL -->
+<div class="modal-backdrop" id="forgotModal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-labelledby="forgotTitle">
+    <button type="button" class="modal-close" data-close-modal="forgotModal" aria-label="Close">&times;</button>
+    <h2 id="forgotTitle">Reset Admin Password</h2>
+    <p>Enter your admin email to request a reset code, then enter the code and your new password.</p>
+
+    <form id="forgotRequestForm">
+      <div class="field">
+        <label for="resetEmail">Admin Email</label>
+        <input id="resetEmail" type="email" required placeholder="adetoun@adetams.ng">
+      </div>
+      <button type="submit" class="btn btn-soft" style="width:100%;justify-content:center;margin-bottom:14px">
+        Send Reset Code
+      </button>
+    </form>
+
+    <form id="forgotConfirmForm" style="border-top:1px solid var(--line);padding-top:12px">
+      <div class="field">
+        <label for="resetToken">Reset Code / Token</label>
+        <input id="resetToken" type="text" required placeholder="Paste code sent to your email">
+      </div>
+      <div class="field">
+        <label for="resetNewPass">New Password</label>
+        <div class="pw-box">
+          <input id="resetNewPass" type="password" required minlength="6" placeholder="At least 6 characters">
+          <button type="button" class="pw-toggle" data-toggle-pw="resetNewPass" aria-label="Show password">Show</button>
+        </div>
+      </div>
+      <div class="login-err" id="forgotErr"></div>
+      <div class="login-ok" id="forgotOk"></div>
+      <button type="submit" class="btn btn-gold" style="width:100%;justify-content:center">
+        Save New Password
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- CHANGE PASSWORD MODAL (LOGGED IN) -->
+<div class="modal-backdrop" id="changePassModal" aria-hidden="true">
+  <div class="modal-card" role="dialog" aria-labelledby="changePassTitle">
+    <button type="button" class="modal-close" data-close-modal="changePassModal" aria-label="Close">&times;</button>
+    <h2 id="changePassTitle">Change Admin Password</h2>
+    <p>Update your dashboard password below.</p>
+
+    <form id="changePassForm">
+      <div class="field">
+        <label for="curPass">Current Password</label>
+        <div class="pw-box">
+          <input id="curPass" type="password" required autocomplete="current-password">
+          <button type="button" class="pw-toggle" data-toggle-pw="curPass" aria-label="Show password">Show</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="newPass">New Password</label>
+        <div class="pw-box">
+          <input id="newPass" type="password" required minlength="6" autocomplete="new-password" placeholder="At least 6 characters">
+          <button type="button" class="pw-toggle" data-toggle-pw="newPass" aria-label="Show password">Show</button>
+        </div>
+      </div>
+      <div class="field">
+        <label for="confirmNewPass">Confirm New Password</label>
+        <div class="pw-box">
+          <input id="confirmNewPass" type="password" required minlength="6" autocomplete="new-password">
+          <button type="button" class="pw-toggle" data-toggle-pw="confirmNewPass" aria-label="Show password">Show</button>
+        </div>
+      </div>
+      <div class="login-err" id="changePassErr"></div>
+      <div class="login-ok" id="changePassOk"></div>
+      <button type="submit" class="btn btn-gold" style="width:100%;justify-content:center">
+        Update Password
+      </button>
+    </form>
+  </div>
+</div>
+
+<!-- PROTECTED ADMIN DASHBOARD -->
+<main class="wrap" id="dashboardView">
+  <div class="live-banner" id="newOrderBanner">
+    <span id="newOrderBannerText">New order received!</span>
+    <button type="button" class="btn btn-dark" id="dismissBannerBtn">Acknowledge</button>
+  </div>
+
+  <section class="stats" aria-label="Order summary">
+    <div class="stat">
+      <small>Total Orders</small>
+      <b id="statTotalOrders">0</b>
+    </div>
+    <div class="stat">
+      <small>Preparing (45m Window)</small>
+      <b id="statPreparing">0</b>
+    </div>
+    <div class="stat">
+      <small>Ready / Dispatched</small>
+      <b id="statActiveFulfillment">0</b>
+    </div>
+    <div class="stat">
+      <small>Logged Revenue</small>
+      <b id="statRevenue">&#8358;0</b>
+    </div>
+  </section>
+
+  <div class="toolbar">
+    <div class="tabs" role="tablist" aria-label="Filter orders">
+      <button type="button" class="tab active" data-filter="ALL">All Orders</button>
+      <button type="button" class="tab" data-filter="PREPARING">Preparing</button>
+      <button type="button" class="tab" data-filter="READY">Ready</button>
+      <button type="button" class="tab" data-filter="DISPATCHED">Dispatched</button>
+      <button type="button" class="tab" data-filter="COMPLETED">Completed</button>
+    </div>
+    <input id="searchOrders" type="search" placeholder="Search customer, Order ID, or phone..." style="padding:9px 12px;border-radius:10px;border:1.5px solid var(--line);background:#FFFDF9;min-width:240px;font:inherit">
+  </div>
+
+  <section class="orders-list" id="ordersList" aria-live="polite"></section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script type="module">
+  import { auth, db } from "./firebase-config.js";
+  import {
+    signInWithEmailAndPassword,
+    signOut,
+    onAuthStateChanged,
+    sendPasswordResetEmail,
+    confirmPasswordReset,
+    EmailAuthProvider,
+    reauthenticateWithCredential,
+    updatePassword
+  } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+  import {
+    collection,
+    doc,
+    setDoc,
+    updateDoc,
+    onSnapshot,
+    query,
+    orderBy,
+    serverTimestamp
+  } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+  const ORDERS_COLLECTION = "orders";
+  const DEFAULT_WA = "2349114662901";
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const naira = (n) => "₦" + Number(n || 0).toLocaleString("en-NG");
+
+  let currentFilter = "ALL";
+  let searchQuery = "";
+  let orders = [];
+  let knownOrderIds = new Set();
+  let hasLoadedInitialSnapshot = false;
+  let unsubscribeOrders = null;
+
+  function openModal(id, on = true) {
+    const el = $("#" + id);
+    if (!el) return;
+    el.classList.toggle("on", on);
+    el.setAttribute("aria-hidden", String(!on));
+  }
+
+  function playAlertTone() {
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.36);
+    } catch (e) {}
+  }
+
+  function formatArrivalTime(ts) {
+    return new Date(ts || Date.now()).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function normalizePhoneForWa(rawPhone) {
+    const digits = String(rawPhone || "").replace(/\D/g, "");
+    if (!digits) return DEFAULT_WA;
+    if (digits.startsWith("234")) return digits;
+    if (digits.startsWith("0")) return "234" + digits.slice(1);
+    return digits;
+  }
+
+  function buildCustomerWaUrl(order, customText) {
+    const phone = normalizePhoneForWa(order.customer?.phone);
+    return `https://wa.me/${phone}?text=${encodeURIComponent(customText)}`;
+  }
+
+  function formatCountdown(readyAt) {
+    const diff = Number(readyAt || 0) - Date.now();
+    if (diff <= 0) return "45m window elapsed";
+    const totalSec = Math.floor(diff / 1000);
+    const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+    const secs = String(totalSec % 60).padStart(2, "0");
+    return `${mins}:${secs} left`;
+  }
+
+  function statusBadge(status) {
+    switch (status) {
+      case "READY":
+        return '<span class="badge badge-paid">Ready</span>';
+      case "DISPATCHED":
+        return '<span class="badge badge-dispatch">Out for Delivery</span>';
+      case "COMPLETED":
+        return '<span class="badge badge-done">Completed</span>';
+      default:
+        return '<span class="badge badge-prep">Preparing (45m)</span>';
+    }
+  }
+
+  function renderStats() {
+    $("#statTotalOrders").textContent = orders.length;
+    $("#statPreparing").textContent = orders.filter((o) => o.fulfillmentStatus === "PREPARING").length;
+    $("#statActiveFulfillment").textContent = orders.filter((o) => o.fulfillmentStatus === "READY" || o.fulfillmentStatus === "DISPATCHED").length;
+    const revenue = orders
+      .filter((o) => o.paymentStatus === "PAID")
+      .reduce((sum, o) => sum + Number(o.total || 0), 0);
+    $("#statRevenue").textContent = naira(revenue);
+  }
+
+  async function updateOrderStatus(orderId, nextStatus) {
+    try {
+      const ref = doc(db, ORDERS_COLLECTION, orderId);
+      await updateDoc(ref, {
+        fulfillmentStatus: nextStatus,
+        updatedAt: Date.now(),
+        updatedAtServer: serverTimestamp()
+      });
+      toast(`Order ${orderId} updated to ${nextStatus}`);
+    } catch (e) {
+      toast("Could not update status in Firestore");
+    }
+  }
+
+  async function seedSampleOrder() {
+    const now = Date.now();
+    const orderId = "ADT-" + String(now).slice(-6);
+    const sample = {
+      orderId,
+      txRef: "ADETAMS_DEMO_" + now,
+      customer: {
+        name: "Chioma Nwosu",
+        phone: "0803 555 0194",
+        email: "chioma.example@mail.com",
+        address: "Opposite Choba Junction / East-West Road, Alakahia",
+        note: "Extra pepper on shawarma, chilled zobo"
+      },
+      fulfillment: "delivery",
+      deliveryFee: 1500,
+      subtotal: 7000,
+      total: 8500,
+      items: [
+        { id: "shawarma", name: "Shawarma", qty: 1, price: 3500 },
+        { id: "zobo", name: "Zobo Drink", qty: 1, price: 1500 },
+        { id: "fries", name: "Golden Fries", qty: 1, price: 2000 }
+      ],
+      paymentStatus: "PAID",
+      fulfillmentStatus: "PREPARING",
+      createdAt: now,
+      readyAt: now + 45 * 60 * 1000
+    };
+
+    try {
+      await setDoc(doc(db, ORDERS_COLLECTION, orderId), {
+        ...sample,
+        createdAtServer: serverTimestamp(),
+        updatedAtServer: serverTimestamp()
+      });
+      toast(`Added sample order ${orderId}`);
+    } catch (e) {
+      toast("Failed to save sample order to Firestore");
+    }
+  }
+
+  function renderOrders() {
+    const q = searchQuery.trim().toLowerCase();
+    const filtered = orders.filter((o) => {
+      const statusOk = currentFilter === "ALL" || o.fulfillmentStatus === currentFilter;
+      if (!statusOk) return false;
+      if (!q) return true;
+      const haystack = [
+        o.orderId,
+        o.customer?.name,
+        o.customer?.phone,
+        o.customer?.address,
+        ...(o.items || []).map((i) => i.name)
+      ].join(" ").toLowerCase();
+      return haystack.includes(q);
+    });
+
+    const container = $("#ordersList");
+    if (!filtered.length) {
+      container.innerHTML = `<div class="empty-state"><b>No matching orders found.</b><br>New paid orders appear automatically here, or click <b>+ Add Sample Order</b> to preview a card.</div>`;
+      return;
+    }
+
+    container.innerHTML = filtered.map((o) => {
+      const isDelivery = o.fulfillment === "delivery";
+      const readyMsg = isDelivery
+        ? `Hello ${o.customer?.name || "there"}, your Adetams order (${o.orderId}) is packed and ready for rider dispatch!`
+        : `Hello ${o.customer?.name || "there"}, your Adetams order (${o.orderId}) is ready for pickup at Opposite Assemblies Church, Alakahia!`;
+      const dispatchMsg = `Hello ${o.customer?.name || "there"}, your Adetams delivery for Order ${o.orderId} is on the way to ${o.customer?.address || "your location"}!`;
+
+      const itemsHtml = (o.items || []).map((item) =>
+        `<div class="item-row"><span>${item.qty} &times; ${item.name}</span><b>${naira(Number(item.price || 0) * Number(item.qty || 1))}</b></div>`
+      ).join("");
+
+      return `
+        <article class="order-card" data-order-id="${o.orderId}">
+          <div class="order-top">
+            <div>
+              <div class="order-id">${o.orderId} &middot; ${isDelivery ? "Delivery" : "Pickup"}</div>
+              <small style="color:var(--muted)">Arrived at ${formatArrivalTime(o.createdAt)} &bull; Ref: ${o.txRef || "N/A"}</small>
+            </div>
+            <div class="badges">
+              <span class="badge badge-paid">${o.paymentStatus || "PAID"}</span>
+              ${statusBadge(o.fulfillmentStatus || "PREPARING")}
+              <span class="countdown-chip">${o.fulfillmentStatus === "COMPLETED" ? "Done" : formatCountdown(o.readyAt)}</span>
+            </div>
+          </div>
+
+          <div class="order-grid">
+            <div class="box">
+              <h4>Customer &amp; Location</h4>
+              <div><b>${o.customer?.name || "Customer"}</b></div>
+              <div>Phone: ${o.customer?.phone || "—"}</div>
+              <div>Email: ${o.customer?.email || "—"}</div>
+              <div style="margin-top:6px">
+                <b>Fulfillment:</b> ${isDelivery ? `Delivery (+${naira(o.deliveryFee || 1500)})` : "Pickup (Free)"}
+              </div>
+              ${isDelivery ? `<div><b>Address:</b> ${o.customer?.address || "Not provided"}</div>` : ""}
+              ${o.customer?.note ? `<div style="margin-top:6px;color:var(--maroon)"><b>Note:</b> ${o.customer.note}</div>` : ""}
+            </div>
+
+            <div class="box">
+              <h4>Requested Items</h4>
+              ${itemsHtml}
+              ${isDelivery ? `<div class="item-row"><span>Delivery fee</span><b>${naira(o.deliveryFee || 1500)}</b></div>` : ""}
+              <div class="total-line"><span>Total Paid</span><span>${naira(o.total)}</span></div>
+            </div>
+          </div>
+
+          <div class="order-actions">
+            <button type="button" class="btn btn-soft" data-status="${o.orderId}|PREPARING">Preparing</button>
+            <button type="button" class="btn btn-gold" data-status="${o.orderId}|READY">Mark Ready</button>
+            ${isDelivery ? `<button type="button" class="btn btn-dark" data-status="${o.orderId}|DISPATCHED">Dispatch Rider</button>` : ""}
+            <button type="button" class="btn btn-soft" data-status="${o.orderId}|COMPLETED">Complete</button>
+            <a class="btn btn-wa" target="_blank" rel="noopener" href="${buildCustomerWaUrl(o, isDelivery ? dispatchMsg : readyMsg)}">
+              ${isDelivery ? "WhatsApp: Delivery On The Way" : "WhatsApp: Order Ready"}
+            </a>
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  function renderAll() {
+    renderStats();
+    renderOrders();
+  }
+
+  function startOrdersListener() {
+    if (typeof unsubscribeOrders === "function") {
+      unsubscribeOrders();
+      unsubscribeOrders = null;
+    }
+
+    hasLoadedInitialSnapshot = false;
+    knownOrderIds = new Set();
+
+    const qRef = query(collection(db, ORDERS_COLLECTION), orderBy("createdAt", "desc"));
+    unsubscribeOrders = onSnapshot(
+      qRef,
+      (snap) => {
+        const incoming = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+        const nextIds = new Set(incoming.map((o) => o.orderId || o.id));
+
+        if (hasLoadedInitialSnapshot) {
+          const brandNew = incoming.filter((o) => !knownOrderIds.has(o.orderId || o.id));
+          if (brandNew.length > 0) {
+            const latest = brandNew[0];
+            $("#newOrderBannerText").textContent =
+              `New order ${latest.orderId} from ${latest.customer?.name || "Customer"} (${naira(latest.total)}) — arrived ${formatArrivalTime(latest.createdAt)}`;
+            $("#newOrderBanner").classList.add("on");
+            playAlertTone();
+            toast(`New order: ${latest.orderId}`);
+          }
+        }
+
+        knownOrderIds = nextIds;
+        hasLoadedInitialSnapshot = true;
+        orders = incoming;
+        $("#syncIndicator").textContent = `Firebase Live · Updated ${new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+        renderAll();
+      },
+      () => {
+        $("#syncIndicator").textContent = "Firestore listener error — check rules/auth";
+      }
+    );
+  }
+
+  function stopOrdersListener() {
+    if (typeof unsubscribeOrders === "function") {
+      unsubscribeOrders();
+      unsubscribeOrders = null;
+    }
+    orders = [];
+    hasLoadedInitialSnapshot = false;
+  }
+
+  onAuthStateChanged(auth, (user) => {
+    if (user) {
+      $("#loginScreen").style.display = "none";
+      $("#dashboardView").style.display = "block";
+      $("#authActions").style.display = "flex";
+      startOrdersListener();
+    } else {
+      stopOrdersListener();
+      $("#dashboardView").style.display = "none";
+      $("#authActions").style.display = "none";
+      $("#loginScreen").style.display = "flex";
+      $("#adminPassword").value = "";
+    }
+  });
+
+  /* ---------- Firebase Auth Handlers ---------- */
+  $("#loginForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("#loginErr").textContent = "";
+    const email = $("#adminEmail").value.trim();
+    const password = $("#adminPassword").value;
+
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      toast("Signed in");
+    } catch (err) {
+      $("#loginErr").textContent = "Invalid admin email or password.";
+    }
+  });
+
+  $("#forgotRequestForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("#forgotErr").textContent = "";
+    $("#forgotOk").textContent = "";
+    const email = $("#resetEmail").value.trim();
+    if (!email) return;
+
+    try {
+      await sendPasswordResetEmail(auth, email);
+      $("#forgotOk").textContent = "If that email is registered, a password reset link/code has been sent.";
+    } catch (err) {
+      $("#forgotErr").textContent = "Could not send reset email. Check the email address.";
+    }
+  });
+
+  $("#forgotConfirmForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("#forgotErr").textContent = "";
+    $("#forgotOk").textContent = "";
+    const oobCode = $("#resetToken").value.trim();
+    const newPassword = $("#resetNewPass").value;
+
+    try {
+      await confirmPasswordReset(auth, oobCode, newPassword);
+      $("#forgotOk").textContent = "Password updated! You can now sign in with your new password.";
+      $("#forgotConfirmForm").reset();
+      setTimeout(() => openModal("forgotModal", false), 1200);
+    } catch (err) {
+      $("#forgotErr").textContent = "Invalid or expired reset code.";
+    }
+  });
+
+  $("#changePassForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("#changePassErr").textContent = "";
+    $("#changePassOk").textContent = "";
+    const currentPassword = $("#curPass").value;
+    const newPassword = $("#newPass").value;
+    const confirmPassword = $("#confirmNewPass").value;
+
+    if (newPassword !== confirmPassword) {
+      $("#changePassErr").textContent = "New passwords do not match.";
+      return;
+    }
+
+    const user = auth.currentUser;
+    if (!user || !user.email) {
+      $("#changePassErr").textContent = "You must be signed in to change your password.";
+      return;
+    }
+
+    try {
+      const cred = EmailAuthProvider.credential(user.email, currentPassword);
+      await reauthenticateWithCredential(user, cred);
+      await updatePassword(user, newPassword);
+      $("#changePassOk").textContent = "Password updated successfully!";
+      $("#changePassForm").reset();
+      setTimeout(() => openModal("changePassModal", false), 1000);
+    } catch (err) {
+      $("#changePassErr").textContent = "Current password is incorrect or update failed.";
+    }
+  });
+
+  let toastTimer;
+  function toast(msg) {
+    const el = $("#toast");
+    el.textContent = msg;
+    el.classList.add("on");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove("on"), 1800);
+  }
+
+  document.addEventListener("click", async (e) => {
+    const btn = e.target.closest("button");
+    if (!btn) return;
+
+    if (btn.dataset.togglePw) {
+      const input = $("#" + btn.dataset.togglePw);
+      if (input) {
+        const showing = input.type === "text";
+        input.type = showing ? "password" : "text";
+        btn.textContent = showing ? "Show" : "Hide";
+        btn.setAttribute("aria-label", showing ? "Show password" : "Hide password");
+      }
+    } else if (btn.id === "openForgotBtn") {
+      $("#forgotErr").textContent = "";
+      $("#forgotOk").textContent = "";
+      if ($("#adminEmail").value.trim() && !$("#resetEmail").value.trim()) {
+        $("#resetEmail").value = $("#adminEmail").value.trim();
+      }
+      openModal("forgotModal", true);
+    } else if (btn.id === "openChangePassBtn") {
+      $("#changePassErr").textContent = "";
+      $("#changePassOk").textContent = "";
+      openModal("changePassModal", true);
+    } else if (btn.dataset.closeModal) {
+      openModal(btn.dataset.closeModal, false);
+    } else if (btn.id === "logoutBtn") {
+      await signOut(auth);
+      toast("Signed out");
+    } else if (btn.dataset.filter) {
+      currentFilter = btn.dataset.filter;
+      $$(".tab").forEach((t) => t.classList.toggle("active", t.dataset.filter === currentFilter));
+      renderOrders();
+    } else if (btn.dataset.status) {
+      const [orderId, nextStatus] = btn.dataset.status.split("|");
+      updateOrderStatus(orderId, nextStatus);
+    } else if (btn.id === "seedDemoBtn") {
+      seedSampleOrder();
+    } else if (btn.id === "dismissBannerBtn") {
+      $("#newOrderBanner").classList.remove("on");
+    }
+  });
+
+  $$(".modal-backdrop").forEach((backdrop) => {
+    backdrop.addEventListener("click", (e) => {
+      if (e.target === backdrop) openModal(backdrop.id, false);
+    });
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      openModal("forgotModal", false);
+      openModal("changePassModal", false);
+    }
+  });
+
+  $("#searchOrders").addEventListener("input", (e) => {
+    searchQuery = e.target.value || "";
+    renderOrders();
+  });
+
+  setInterval(() => {
+    if (auth.currentUser) renderOrders();
+  }, 1000);
+</script>
+</body>
+</html>

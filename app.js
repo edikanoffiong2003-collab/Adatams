@@ -1,40 +1,188 @@
+import { saveOrderToCloud, watchOrderStatus } from "./firebase-orders.js";
+
 /* ============================================================
-   EDIT HERE: your WhatsApp number, prices and menu items.
-   - WA_NUMBER: country code + number, no plus or spaces (Nigeria: 234 + number without the 0)
-   - price: a number in naira (for example 1500) or null to show "Ask for price"
-   - status: "available" or "soon" (soon = greyed out, cannot be added)
-   - tag: "BESTSELLER", "POPULAR", "NEW" or "" for none
+   EDIT HERE: WhatsApp number, Flutterwave key, fees, schedule & menu.
+   - WA_NUMBER: country code + number, no plus or spaces (Nigeria: 234 + number without leading 0)
+   - FLW_PUBLIC_KEY: replace with your Flutterwave public key (test or live)
+   - DELIVERY_FEE: flat delivery fee in Naira (1500 = ₦1,500)
+   - PREP_MINUTES: preparation window in minutes (45)
+   - SHAWARMA_START_HOUR: 24-hour clock start for Shawarma (15 = 3:00 PM)
+   - SPOTLIGHT_INTERVAL_SECONDS: slide rotation interval (40–60s recommended)
+   - price: number in Naira (e.g. 2500) or null to show "Ask for price"
+   - status: "available" or "soon" ("soon" = disabled, cannot be added)
+   - tag: "BESTSELLER", "POPULAR", "NEW" or ""
    ============================================================ */
 const WA_NUMBER = "2349114662901";
+const FLW_PUBLIC_KEY = "FLWPUBK_TEST-REPLACE_WITH_YOUR_KEY-X";
+const DELIVERY_FEE = 1500;
+const PREP_MINUTES = 45;
+const SHAWARMA_START_HOUR = 15; // 3:00 PM
+const ENFORCE_SHAWARMA_HOURS = true;
+const SPOTLIGHT_INTERVAL_SECONDS = 45;
+
 const MENU = [
-  { id: "zobo", cat: "Beverages", name: "Zobo Drink", img: "img/can-zobo.webp", kind: "cut", tag: "BESTSELLER", price: null, status: "available",
-    desc: "Hibiscus, pineapple and ginger. 100% natural, served chilled." },
-  { id: "tigernut", cat: "Beverages", name: "Tigernut Drink", img: "img/can-tigernut.webp", kind: "cut", tag: "POPULAR", price: null, status: "available",
-    desc: "Tigernut, ginger, coconut and dates. Shake well before drinking." },
-  { id: "smoothie", cat: "Beverages", name: "Smoothie", img: "", kind: "cut", tag: "", price: null, status: "soon",
-    desc: "Fresh fruit smoothie. Not available for now, photo coming soon." },
-  { id: "parfait", cat: "Parfait", name: "Fruit Parfait", img: "img/parfait.webp", kind: "cut", tag: "NEW", price: null, status: "available",
-    desc: "Creamy yoghurt layered with strawberries, blueberries and crunchy granola." },
-  { id: "hotdog", cat: "Korean Hotdog", name: "Korean Hotdog", img: "img/dish-hotdog.webp", kind: "round", tag: "POPULAR", price: null, status: "available",
-    desc: "Crispy golden coating, stretchy melted cheese, ketchup and mustard." },
-  { id: "jollof", cat: "Savory Meals", name: "Jollof and Chicken", img: "img/dish-jollof.webp", kind: "round", tag: "", price: null, status: "available",
-    desc: "Smoky jollof rice with peas and carrots, topped with grilled chicken." },
-  { id: "shawarma", cat: "Savory Meals", name: "Shawarma", img: "img/dish-wrap.webp", kind: "round", tag: "BESTSELLER", price: null, status: "available",
-    desc: "Toasted wrap loaded with sausage, creamy sauce, cabbage and carrot." },
-  { id: "fries", cat: "Small Bites", name: "Golden Fries", img: "img/dish-fries.webp", kind: "cut", tag: "", price: null, status: "available",
-    desc: "Hot, golden and crispy. Perfect with any drink." },
+  {
+    id: "zobo",
+    cat: "Beverages",
+    name: "Zobo Drink",
+    img: "img/can-zobo.webp",
+    kind: "cut",
+    tag: "BESTSELLER",
+    price: 1500,
+    status: "available",
+    desc: "Hibiscus, pineapple and ginger. 100% natural, served chilled."
+  },
+  {
+    id: "tigernut",
+    cat: "Beverages",
+    name: "Tigernut Drink",
+    img: "img/can-tigernut.webp",
+    kind: "cut",
+    tag: "POPULAR",
+    price: 1500,
+    status: "available",
+    desc: "Tigernut, ginger, coconut and dates. Shake well before drinking."
+  },
+  {
+    id: "smoothie",
+    cat: "Beverages",
+    name: "Smoothie",
+    img: "",
+    kind: "cut",
+    tag: "",
+    price: null,
+    status: "soon",
+    desc: "Fresh fruit smoothie. Not available for now, photo coming soon."
+  },
+  {
+    id: "parfait",
+    cat: "Parfait",
+    name: "Fruit Parfait",
+    img: "img/parfait.webp",
+    kind: "cut",
+    tag: "NEW",
+    price: 3500,
+    status: "available",
+    desc: "Creamy yoghurt layered with strawberries, blueberries and crunchy granola."
+  },
+  {
+    id: "hotdog",
+    cat: "Korean Hotdog",
+    name: "Korean Hotdog",
+    img: "img/dish-hotdog.webp",
+    kind: "round",
+    tag: "POPULAR",
+    price: 2500,
+    status: "available",
+    desc: "Crispy golden coating, stretchy melted cheese, ketchup and mustard."
+  },
+  {
+    id: "jollof",
+    cat: "Savory Meals",
+    name: "Jollof and Chicken",
+    img: "img/dish-jollof.webp",
+    kind: "round",
+    tag: "",
+    price: 4500,
+    status: "available",
+    desc: "Smoky jollof rice with peas and carrots, topped with grilled chicken."
+  },
+  {
+    id: "shawarma",
+    cat: "Savory Meals",
+    name: "Shawarma",
+    img: "img/dish-wrap.webp",
+    kind: "round",
+    tag: "BESTSELLER",
+    price: 3500,
+    status: "available",
+    availableFromHour: SHAWARMA_START_HOUR,
+    desc: "Toasted wrap loaded with sausage, creamy sauce, cabbage and carrot. Served from 3:00 PM."
+  },
+  {
+    id: "fries",
+    cat: "Small Bites",
+    name: "Golden Fries",
+    img: "img/dish-fries.webp",
+    kind: "cut",
+    tag: "",
+    price: 2000,
+    status: "available",
+    desc: "Hot, golden and crispy. Perfect with any drink."
+  }
 ];
+
 const CATS = ["All", "Beverages", "Parfait", "Korean Hotdog", "Savory Meals", "Small Bites"];
-const CAT_IMG = { Beverages: "img/can-zobo.webp", Parfait: "img/parfait.webp", "Korean Hotdog": "img/dish-hotdog.webp", "Savory Meals": "img/dish-jollof.webp", "Small Bites": "img/dish-fries.webp" };
+const CAT_IMG = {
+  Beverages: "img/can-zobo.webp",
+  Parfait: "img/parfait.webp",
+  "Korean Hotdog": "img/dish-hotdog.webp",
+  "Savory Meals": "img/dish-jollof.webp",
+  "Small Bites": "img/dish-fries.webp"
+};
 const CAT_CUT = { Beverages: 1, Parfait: 1, "Small Bites": 1 };
 
 const $ = (s, r = document) => r.querySelector(s);
-const naira = (n) => "₦" + n.toLocaleString("en-NG");
-let cart = {};
-try { cart = JSON.parse(localStorage.getItem("adetams-cart") || "{}") || {}; } catch (e) { cart = {}; }
-const save = () => { try { localStorage.setItem("adetams-cart", JSON.stringify(cart)); } catch (e) {} };
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+const naira = (n) => "₦" + Number(n || 0).toLocaleString("en-NG");
 const byId = (id) => MENU.find((m) => m.id === id);
+
+let cart = {};
+try {
+  cart = JSON.parse(localStorage.getItem("adetams-cart") || "{}") || {};
+} catch (e) {
+  cart = {};
+}
+
+let fulfillment = "pickup"; // "pickup" | "delivery"
 let activeCat = "All";
+let activeOrder = null;
+try {
+  activeOrder = JSON.parse(localStorage.getItem("adetams-active-order") || "null");
+} catch (e) {
+  activeOrder = null;
+}
+
+let unsubscribeOrder = null;
+
+function attachActiveOrderListener(orderId) {
+  if (typeof unsubscribeOrder === "function") {
+    unsubscribeOrder();
+    unsubscribeOrder = null;
+  }
+  if (!orderId) return;
+
+  unsubscribeOrder = watchOrderStatus(orderId, (cloudOrder) => {
+    activeOrder = { ...activeOrder, ...cloudOrder };
+    try {
+      localStorage.setItem("adetams-active-order", JSON.stringify(activeOrder));
+    } catch (e) {}
+    if ($("#trackerModal")?.style.display === "flex") {
+      renderTrackerContent();
+    }
+  });
+}
+
+const saveCart = () => {
+  try {
+    localStorage.setItem("adetams-cart", JSON.stringify(cart));
+  } catch (e) {}
+};
+
+function isItemTimeBlocked(item) {
+  if (!ENFORCE_SHAWARMA_HOURS) return false;
+  if (typeof item.availableFromHour === "number") {
+    const nowHour = new Date().getHours();
+    return nowHour < item.availableFromHour;
+  }
+  return false;
+}
+
+function formatTimeWindowLabel(hour) {
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const h12 = hour % 12 === 0 ? 12 : hour % 12;
+  return `${h12}:00 ${suffix}`;
+}
 
 /* ---------- category row ---------- */
 function renderCats() {
@@ -51,57 +199,619 @@ function renderMenu() {
   const list = MENU.filter((m) => activeCat === "All" || m.cat === activeCat);
   $("#grid").innerHTML = list.map((m) => {
     const soon = m.status === "soon";
-    const tag = soon ? '<span class="tag off">NOT AVAILABLE</span>' : m.tag ? `<span class="tag ${m.tag === "BESTSELLER" ? "" : "pop"}">${m.tag}</span>` : "";
+    const timeBlocked = !soon && isItemTimeBlocked(m);
+    const disabled = soon || timeBlocked;
+
+    const tag = soon
+      ? '<span class="tag off">NOT AVAILABLE</span>'
+      : timeBlocked
+        ? `<span class="tag off">FROM ${formatTimeWindowLabel(m.availableFromHour)}</span>`
+        : m.tag
+          ? `<span class="tag ${m.tag === "BESTSELLER" ? "" : "pop"}">${m.tag}</span>`
+          : "";
+
     const pic = soon
       ? `<div class="pic soon"><span>Photo coming soon</span>${tag}</div>`
       : `<div class="pic"><img src="${m.img}" alt="${m.name}" class="${m.kind === "round" ? "round" : ""}" loading="lazy">${tag}</div>`;
-    const price = m.price ? `<span class="price">${naira(m.price)}</span>` : '<span class="price ask">Ask for price</span>';
+
+    const priceHtml = typeof m.price === "number"
+      ? `<span class="price">${naira(m.price)}</span>`
+      : '<span class="price ask">Ask for price</span>';
+
     const inCart = cart[m.id] > 0;
+    const btnLabel = soon
+      ? "Unavailable"
+      : timeBlocked
+        ? `Opens ${formatTimeWindowLabel(m.availableFromHour)}`
+        : inCart
+          ? `Added (${cart[m.id]})`
+          : '<span class="plus">+</span>Add';
+
     return `<article class="card">${pic}<div class="body"><span class="cat-name">${m.cat}</span><h3>${m.name}</h3><p>${m.desc}</p>
-      <div class="buy">${price}<button class="add ${inCart ? "in" : ""}" data-add="${m.id}" ${soon ? "disabled" : ""}>${soon ? "Unavailable" : inCart ? "Added (" + cart[m.id] + ")" : '<span class="plus">+</span>Add'}</button></div></div></article>`;
+      <div class="buy">${priceHtml}<button class="add ${inCart ? "in" : ""}" data-add="${m.id}" ${disabled ? "disabled" : ""}>${btnLabel}</button></div></div></article>`;
   }).join("");
 }
 
+/* ---------- fulfillment & totals ---------- */
+function getCartIds() {
+  return Object.keys(cart).filter((id) => cart[id] > 0 && byId(id) && !isItemTimeBlocked(byId(id)));
+}
+
+function getSubtotal(ids) {
+  return ids.reduce((sum, id) => {
+    const item = byId(id);
+    return sum + (typeof item.price === "number" ? item.price * cart[id] : 0);
+  }, 0);
+}
+
+function getDeliveryFee(ids) {
+  if (!ids.length) return 0;
+  return fulfillment === "delivery" ? DELIVERY_FEE : 0;
+}
+
+function setFulfillment(mode) {
+  fulfillment = mode === "delivery" ? "delivery" : "pickup";
+  $$("[data-fulfillment]").forEach((btn) => {
+    const active = btn.dataset.fulfillment === fulfillment;
+    btn.classList.toggle("active", active);
+    btn.style.background = active ? "var(--choc, #33110E)" : "transparent";
+    btn.style.color = active ? "#FFD982" : "var(--choc, #33110E)";
+  });
+  const delFields = $("#deliveryFields");
+  if (delFields) {
+    delFields.style.display = fulfillment === "delivery" ? "block" : "none";
+  }
+  renderCart();
+}
+
 /* ---------- cart ---------- */
-const count = () => Object.values(cart).reduce((a, b) => a + b, 0);
+const count = () => getCartIds().reduce((a, id) => a + cart[id], 0);
+
 function renderCart() {
-  const ids = Object.keys(cart).filter((id) => cart[id] > 0 && byId(id));
+  const ids = getCartIds();
   $("#dList").innerHTML = ids.length
-    ? ids.map((id) => { const m = byId(id); return `<div class="line"><img src="${m.img || "img/tn-2.webp"}" alt=""><div><b>${m.name}</b><small>${m.price ? naira(m.price) : "Price on order"}</small></div><div class="qty"><button data-q="-1" data-id="${id}" aria-label="Less ${m.name}">&minus;</button><span>${cart[id]}</span><button data-q="1" data-id="${id}" aria-label="More ${m.name}">+</button></div></div>`; }).join("")
+    ? ids.map((id) => {
+        const m = byId(id);
+        const lineTotal = typeof m.price === "number" ? naira(m.price * cart[id]) : "Price on order";
+        return `<div class="line"><img src="${m.img || "img/tn-2.webp"}" alt=""><div><b>${m.name}</b><small>${typeof m.price === "number" ? naira(m.price) + " each · " + lineTotal : "Price on order"}</small></div><div class="qty"><button data-q="-1" data-id="${id}" aria-label="Less ${m.name}">&minus;</button><span>${cart[id]}</span><button data-q="1" data-id="${id}" aria-label="More ${m.name}">+</button></div></div>`;
+      }).join("")
     : '<div class="empty"><b>Your order is empty.</b><br>Pick something from the menu and tap Add.</div>';
-  document.querySelectorAll(".cart-count").forEach((e) => { e.textContent = count(); });
-  const total = ids.reduce((s, id) => s + (byId(id).price || 0) * cart[id], 0);
-  const allPriced = ids.every((id) => byId(id).price);
-  $("#dTotal").textContent = ids.length && allPriced && total ? "Total: " + naira(total) : "";
+
+  $$(".cart-count").forEach((e) => {
+    e.textContent = count();
+  });
+
+  const subtotal = getSubtotal(ids);
+  const delFee = getDeliveryFee(ids);
+  const grandTotal = subtotal + delFee;
+  const allPriced = ids.every((id) => typeof byId(id).price === "number");
+
+  if ($("#dSub")) $("#dSub").textContent = naira(subtotal);
+  if ($("#dDelFee")) $("#dDelFee").textContent = naira(delFee);
+  $("#dTotal").textContent = ids.length && allPriced ? naira(grandTotal) : ids.length ? "Confirm price" : "₦0";
+
+  const payBtn = $("#payFlw");
+  if (payBtn) {
+    payBtn.disabled = !(ids.length && allPriced && grandTotal > 0);
+    payBtn.textContent = ids.length && allPriced && grandTotal > 0
+      ? `Pay ${naira(grandTotal)} with Flutterwave`
+      : "Pay Now with Flutterwave";
+  }
+
   const send = $("#send");
   send.setAttribute("aria-disabled", ids.length ? "false" : "true");
-  send.href = waLink(ids);
+  send.href = waLink(ids, subtotal, delFee, grandTotal);
 }
-function waLink(ids) {
-  const lines = ids.map((id) => `- ${cart[id]} x ${byId(id).name}`);
-  const name = ($("#cName").value || "").trim();
-  const note = ($("#cNote").value || "").trim();
-  const msg = ["Hello Adetams, I would like to order:", ...lines, name ? "Name: " + name : "", note ? "Note: " + note : "", "Thank you!"].filter(Boolean).join("\n");
+
+function getCustomerForm() {
+  return {
+    name: ($("#cName")?.value || "").trim(),
+    phone: ($("#cPhone")?.value || "").trim(),
+    email: ($("#cEmail")?.value || "").trim(),
+    address: ($("#cAddress")?.value || "").trim(),
+    note: ($("#cNote")?.value || "").trim()
+  };
+}
+
+function waLink(ids, subtotal, delFee, grandTotal) {
+  const lines = ids.map((id) => {
+    const m = byId(id);
+    const unit = typeof m.price === "number" ? ` (${naira(m.price * cart[id])})` : "";
+    return `- ${cart[id]} x ${m.name}${unit}`;
+  });
+  const cust = getCustomerForm();
+  const modeLabel = fulfillment === "delivery" ? `Delivery (+${naira(delFee)})` : "Pickup (Free)";
+  const msg = [
+    "Hello Adetams, I would like to order:",
+    ...lines,
+    `Method: ${modeLabel}`,
+    cust.address && fulfillment === "delivery" ? `Delivery Address: ${cust.address}` : "",
+    typeof grandTotal === "number" && ids.length ? `Total: ${naira(grandTotal)}` : "",
+    cust.name ? `Name: ${cust.name}` : "",
+    cust.phone ? `Phone: ${cust.phone}` : "",
+    cust.note ? `Note: ${cust.note}` : "",
+    `Prep estimate: ${PREP_MINUTES} mins`
+  ].filter(Boolean).join("\n");
   return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`;
 }
+
+/* ---------- flutterwave checkout & order tracking ---------- */
+function validateCheckout(ids, grandTotal) {
+  if (!ids.length) {
+    toast("Your order is empty");
+    return false;
+  }
+  const allPriced = ids.every((id) => typeof byId(id).price === "number");
+  if (!allPriced || grandTotal <= 0) {
+    toast("Please use WhatsApp for unpriced items");
+    return false;
+  }
+  const cust = getCustomerForm();
+  if (!cust.name) {
+    toast("Please enter your name");
+    $("#cName")?.focus();
+    return false;
+  }
+  if (!cust.phone) {
+    toast("Please enter your phone number");
+    $("#cPhone")?.focus();
+    return false;
+  }
+  if (!cust.email || !cust.email.includes("@")) {
+    toast("Please enter a valid email for Flutterwave");
+    $("#cEmail")?.focus();
+    return false;
+  }
+  if (fulfillment === "delivery" && !cust.address) {
+    toast("Please enter your delivery address & landmark");
+    $("#cAddress")?.focus();
+    return false;
+  }
+  return true;
+}
+
+function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transactionId) {
+  const cust = getCustomerForm();
+  const now = Date.now();
+  const readyAt = now + PREP_MINUTES * 60 * 1000;
+  const orderId = "ADT-" + String(now).slice(-6);
+
+  const items = ids.map((id) => {
+    const m = byId(id);
+    return {
+      id: m.id,
+      name: m.name,
+      qty: cart[id],
+      price: m.price
+    };
+  });
+
+  const record = {
+    orderId,
+    txRef,
+    transactionId: transactionId || "",
+    customer: cust,
+    fulfillment,
+    deliveryFee: delFee,
+    subtotal,
+    total: grandTotal,
+    items,
+    paymentStatus: "PAID",
+    fulfillmentStatus: "PREPARING", // "PREPARING" | "READY" | "DISPATCHED" | "COMPLETED"
+    createdAt: now,
+    readyAt
+  };
+
+  activeOrder = record;
+  try {
+    localStorage.setItem("adetams-active-order", JSON.stringify(record));
+    const history = JSON.parse(localStorage.getItem("adetams-orders-log") || "[]");
+    history.unshift(record);
+    localStorage.setItem("adetams-orders-log", JSON.stringify(history.slice(0, 50)));
+  } catch (e) {}
+
+  saveOrderToCloud(record).catch(() => {});
+  attachActiveOrderListener(record.orderId);
+
+  cart = {};
+  saveCart();
+  renderCart();
+  renderMenu();
+  updateTrackerNavVisibility();
+  return record;
+}
+
+function payWithFlutterwave() {
+  const ids = getCartIds();
+  const subtotal = getSubtotal(ids);
+  const delFee = getDeliveryFee(ids);
+  const grandTotal = subtotal + delFee;
+
+  if (!validateCheckout(ids, grandTotal)) return;
+
+  if (typeof window.FlutterwaveCheckout !== "function") {
+    toast("Flutterwave SDK failed to load. Check internet connection.");
+    return;
+  }
+
+  const cust = getCustomerForm();
+  const txRef = "ADETAMS_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+
+  window.FlutterwaveCheckout({
+    public_key: FLW_PUBLIC_KEY,
+    tx_ref: txRef,
+    amount: grandTotal,
+    currency: "NGN",
+    payment_options: "card,mobilemoneynigeria,ussd,banktransfer",
+    customer: {
+      email: cust.email,
+      phone_number: cust.phone,
+      name: cust.name
+    },
+    meta: {
+      fulfillment,
+      address: fulfillment === "delivery" ? cust.address : "Pickup at Alakahia",
+      prep_minutes: PREP_MINUTES,
+      items_summary: ids.map((id) => `${cart[id]}x ${byId(id).name}`).join(", ")
+    },
+    customizations: {
+      title: "Adetams Pastries",
+      description: `${fulfillment === "delivery" ? "Delivery" : "Pickup"} order (${PREP_MINUTES}m prep)`,
+      logo: "https://checkout.flutterwave.com/assets/img/rave-logo.png"
+    },
+    callback: function (response) {
+      if (response && (response.status === "successful" || response.status === "completed")) {
+        const order = createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, response.transaction_id);
+        openCart(false);
+        openTracker(true);
+        toast(`Payment confirmed! Order ${order.orderId}`);
+      } else {
+        toast("Payment was not completed");
+      }
+    },
+    onclose: function () {
+      toast("Checkout closed");
+    }
+  });
+}
+
+function updateTrackerNavVisibility() {
+  const btn = $("#navTrackBtn");
+  if (btn) {
+    btn.style.display = activeOrder ? "inline-flex" : "none";
+  }
+}
+
+let countdownInterval = null;
+
+function renderTrackerContent() {
+  const titleEl = $("#trkTitle");
+  const metaEl = $("#trkMeta");
+  const activeBox = $("#trkActiveBox");
+  if (!titleEl || !metaEl || !activeBox) return;
+
+  if (!activeOrder) {
+    titleEl.textContent = "No active order yet";
+    metaEl.textContent = "Place an order and pay with Flutterwave to track your 45-minute preparation countdown here.";
+    activeBox.style.display = "none";
+    return;
+  }
+
+  activeBox.style.display = "block";
+  const isDelivery = activeOrder.fulfillment === "delivery";
+  titleEl.textContent = `Order ${activeOrder.orderId} · ${isDelivery ? "Delivery" : "Pickup"}`;
+  metaEl.textContent = `Paid ${naira(activeOrder.total)} · Ref: ${activeOrder.txRef}`;
+
+  const itemsHtml = [
+    ...activeOrder.items.map((i) => `<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>${i.qty} &times; ${i.name}</span><b>${naira(i.price * i.qty)}</b></div>`),
+    isDelivery
+      ? `<div style="display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(51,17,14,.2)"><span>Delivery fee</span><b>${naira(activeOrder.deliveryFee)}</b></div><div style="font-size:.82rem;opacity:.85;margin-top:4px">Address: ${activeOrder.customer.address}</div>`
+      : `<div style="font-size:.82rem;opacity:.85;margin-top:6px">Pickup location: Opposite Assemblies Church, Alakahia</div>`
+  ].join("");
+  $("#trkItemsSummary").innerHTML = itemsHtml;
+
+  const receiptMsg = [
+    `Hello Adetams, I just paid for Order ${activeOrder.orderId}!`,
+    `Amount Paid: ${naira(activeOrder.total)} (Ref: ${activeOrder.txRef})`,
+    `Method: ${isDelivery ? "Delivery - " + activeOrder.customer.address : "Pickup at Alakahia"}`,
+    `Customer: ${activeOrder.customer.name} (${activeOrder.customer.phone})`,
+    ...activeOrder.items.map((i) => `- ${i.qty} x ${i.name}`)
+  ].join("\n");
+  $("#trkWhatsappBtn").href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(receiptMsg)}`;
+
+  function tick() {
+    if (!activeOrder) return;
+    const remainingMs = activeOrder.readyAt - Date.now();
+    const timerEl = $("#trkCountdown");
+    const badgeEl = $("#trkStatusBadge");
+    const labelEl = $("#trkTimerLabel");
+
+    if (activeOrder.fulfillmentStatus === "COMPLETED") {
+      timerEl.textContent = "00:00";
+      labelEl.textContent = "Order Status";
+      badgeEl.textContent = "Completed";
+      return;
+    }
+
+    if (remainingMs > 0) {
+      const totalSec = Math.floor(remainingMs / 1000);
+      const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
+      const secs = String(totalSec % 60).padStart(2, "0");
+      timerEl.textContent = `${mins}:${secs}`;
+      labelEl.textContent = "Estimated Prep Countdown";
+      badgeEl.textContent = activeOrder.fulfillmentStatus === "DISPATCHED"
+        ? "Rider is on the way"
+        : activeOrder.fulfillmentStatus === "READY"
+          ? (isDelivery ? "Ready for rider dispatch" : "Your order is ready for pickup!")
+          : "Preparing your fresh order";
+    } else {
+      timerEl.textContent = "00:00";
+      labelEl.textContent = "Prep Window Complete";
+      if (activeOrder.fulfillmentStatus === "DISPATCHED") {
+        badgeEl.textContent = "Rider is on the way";
+      } else {
+        badgeEl.textContent = isDelivery
+          ? "Ready for rider dispatch"
+          : "Your order is ready for pickup!";
+      }
+    }
+  }
+
+  tick();
+  clearInterval(countdownInterval);
+  countdownInterval = setInterval(tick, 1000);
+}
+
+function openTracker(on) {
+  const modal = $("#trackerModal");
+  if (!modal) return;
+  modal.style.display = on ? "flex" : "none";
+  modal.setAttribute("aria-hidden", String(!on));
+  if (on) {
+    renderTrackerContent();
+  } else {
+    clearInterval(countdownInterval);
+  }
+}
+
+/* ---------- spotlight slideshow (drinks first, then food & treats; tigernut excluded from food slides) ---------- */
+const SPOTLIGHT_SLIDES = [
+  {
+    eyebrow: "Our natural drinks",
+    title: "Zobo and Tigernut, the natural way.",
+    desc: "Crafted from real ingredients and served cold. Zobo brings a tangy, spiced hibiscus kick while tigernut delivers smooth, naturally sweet nourishment.",
+    primaryTags: ["Hibiscus", "Pineapple", "Ginger"],
+    secondaryTags: ["Tigernut", "Coconut", "Dates"],
+    ctaText: "See the drinks",
+    categoryJump: "Beverages",
+    mainImg: "img/can-zobo.webp",
+    secImg: "img/can-tigernut.webp",
+    showSec: true
+  },
+  {
+    eyebrow: "Savory meals",
+    title: "Smoky Jollof Rice and Chicken.",
+    desc: "Rich, smoky party-style jollof rice paired with tender grilled chicken and fresh veggies—cooked fresh for a hearty meal.",
+    primaryTags: ["Smoky Jollof", "Grilled Chicken", "45-Min Prep"],
+    secondaryTags: ["Pickup or Delivery"],
+    ctaText: "See savory meals",
+    categoryJump: "Savory Meals",
+    mainImg: "img/dish-jollof.webp",
+    secImg: "",
+    showSec: false
+  },
+  {
+    eyebrow: "Street favourite",
+    title: "Crispy, stretchy Korean Hotdog.",
+    desc: "Golden crunchy coating wrapped around savoury filling with drizzles of ketchup and mustard—hot, fun, and impossible to put down.",
+    primaryTags: ["Golden Crust", "Savory Filling", "Hot & Fresh"],
+    secondaryTags: ["Sweet & Savory"],
+    ctaText: "See Korean hotdogs",
+    categoryJump: "Korean Hotdog",
+    mainImg: "img/dish-hotdog.webp",
+    secImg: "",
+    showSec: false
+  },
+  {
+    eyebrow: "Fresh from 3:00 PM",
+    title: "Loaded Shawarma wraps.",
+    desc: "Warm toasted wrap packed with juicy sausage, creamy dressing, crisp cabbage, and carrot—available daily starting from 3:00 PM.",
+    primaryTags: ["From 3:00 PM", "Creamy Sauce", "Toasted Wrap"],
+    secondaryTags: ["Fresh Veggies"],
+    ctaText: "See shawarma",
+    categoryJump: "Savory Meals",
+    mainImg: "img/dish-wrap.webp",
+    secImg: "",
+    showSec: false
+  },
+  {
+    eyebrow: "Small bites",
+    title: "Hot and crispy Golden Fries.",
+    desc: "Lightly seasoned, golden-brown fries cooked crisp on the outside and fluffy inside—great on their own or paired with your meal.",
+    primaryTags: ["Golden & Crispy", "Freshly Fried", "Small Bites"],
+    secondaryTags: ["Great Pairing"],
+    ctaText: "See small bites",
+    categoryJump: "Small Bites",
+    mainImg: "img/dish-fries.webp",
+    secImg: "",
+    showSec: false
+  },
+  {
+    eyebrow: "Chilled & creamy",
+    title: "Layered Fruit Parfait.",
+    desc: "Creamy yoghurt layered with fresh berries and crunchy granola for a refreshing, wholesome treat any time of day.",
+    primaryTags: ["Fresh Berries", "Creamy Yoghurt", "Crunchy Granola"],
+    secondaryTags: ["Refreshing Treat"],
+    ctaText: "See parfait",
+    categoryJump: "Parfait",
+    mainImg: "img/parfait.webp",
+    secImg: "",
+    showSec: false
+  },
+  {
+    eyebrow: "Fruit blends",
+    title: "Fresh Fruit Smoothie.",
+    desc: "Smooth, chilled fruit goodness blended for a light, refreshing sip—check the menu for availability and updates.",
+    primaryTags: ["Fruit Blend", "Chilled Sip", "Natural Vibe"],
+    secondaryTags: ["Menu Highlight"],
+    ctaText: "Explore menu",
+    categoryJump: "Beverages",
+    mainImg: "img/hf-1.webp",
+    secImg: "",
+    showSec: false
+  }
+];
+
+let spotIndex = 0;
+let spotTimer = null;
+
+function renderSpotlight(index) {
+  spotIndex = ((index % SPOTLIGHT_SLIDES.length) + SPOTLIGHT_SLIDES.length) % SPOTLIGHT_SLIDES.length;
+  const slide = SPOTLIGHT_SLIDES[spotIndex];
+
+  if ($("#spotEyebrow")) $("#spotEyebrow").textContent = slide.eyebrow;
+  if ($("#spotTitle")) $("#spotTitle").textContent = slide.title;
+  if ($("#spotDesc")) $("#spotDesc").textContent = slide.desc;
+
+  if ($("#spotTagsPrimary")) {
+    $("#spotTagsPrimary").innerHTML = slide.primaryTags.map((t) => `<li>${t}</li>`).join("");
+  }
+  if ($("#spotTagsSecondary")) {
+    $("#spotTagsSecondary").innerHTML = slide.secondaryTags.map((t) => `<li>${t}</li>`).join("");
+  }
+
+  const cta = $("#spotCta");
+  if (cta) {
+    cta.textContent = slide.ctaText;
+    cta.dataset.catJump = slide.categoryJump;
+  }
+
+  const mainImg = $("#spotImgMain");
+  const secImg = $("#spotImgSec");
+  if (mainImg) {
+    mainImg.src = slide.mainImg;
+    mainImg.alt = slide.title;
+    mainImg.classList.toggle("round", !slide.showSec && slide.mainImg.includes("dish-"));
+  }
+  if (secImg) {
+    secImg.style.display = slide.showSec && slide.secImg ? "" : "none";
+    if (slide.showSec && slide.secImg) {
+      secImg.src = slide.secImg;
+    }
+  }
+
+  if ($("#spotCounter")) {
+    $("#spotCounter").textContent = `${spotIndex + 1} / ${SPOTLIGHT_SLIDES.length}`;
+  }
+}
+
+function startSpotlightTimer() {
+  clearInterval(spotTimer);
+  spotTimer = setInterval(() => {
+    renderSpotlight(spotIndex + 1);
+  }, SPOTLIGHT_INTERVAL_SECONDS * 1000);
+}
+
+/* ---------- ui events ---------- */
 let toastT;
-function toast(t) { const el = $("#toast"); el.textContent = t; el.classList.add("on"); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove("on"), 1600); }
-function openCart(on) { $("#drawer").classList.toggle("on", on); $("#scrim").classList.toggle("on", on); $("#drawer").setAttribute("aria-hidden", String(!on)); }
-function change(id, d) { cart[id] = Math.max(0, (cart[id] || 0) + d); if (!cart[id]) delete cart[id]; save(); renderCart(); renderMenu(); }
+function toast(t) {
+  const el = $("#toast");
+  el.textContent = t;
+  el.classList.add("on");
+  clearTimeout(toastT);
+  toastT = setTimeout(() => el.classList.remove("on"), 1800);
+}
+
+function openCart(on) {
+  $("#drawer").classList.toggle("on", on);
+  $("#scrim").classList.toggle("on", on);
+  $("#drawer").setAttribute("aria-hidden", String(!on));
+}
+
+function change(id, d) {
+  const item = byId(id);
+  if (d > 0 && item && isItemTimeBlocked(item)) {
+    toast(`${item.name} is available from ${formatTimeWindowLabel(item.availableFromHour)}`);
+    return;
+  }
+  cart[id] = Math.max(0, (cart[id] || 0) + d);
+  if (!cart[id]) delete cart[id];
+  saveCart();
+  renderCart();
+  renderMenu();
+}
 
 document.addEventListener("click", (e) => {
   const t = e.target.closest("button,a");
   if (!t) return;
-  if (t.dataset.cat) { activeCat = t.dataset.cat; renderCats(); renderMenu(); }
-  else if (t.dataset.add) { change(t.dataset.add, 1); toast(byId(t.dataset.add).name + " added"); }
-  else if (t.dataset.q) change(t.dataset.id, Number(t.dataset.q));
-  else if (t.matches("[data-open-cart]")) openCart(true);
-  else if (t.matches("[data-close-cart]")) openCart(false);
-  else if (t.dataset.copy) { const v = t.dataset.copy; const done = () => { t.textContent = "Copied"; setTimeout(() => (t.textContent = "Copy"), 1400); };
-    if (navigator.clipboard) navigator.clipboard.writeText(v).then(done, () => {}); }
-});
-$("#scrim").addEventListener("click", () => openCart(false));
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") openCart(false); });
-["cName", "cNote"].forEach((id) => $("#" + id).addEventListener("input", renderCart));
 
-renderCats(); renderMenu(); renderCart();
+  if (t.dataset.cat) {
+    activeCat = t.dataset.cat;
+    renderCats();
+    renderMenu();
+  } else if (t.dataset.add) {
+    change(t.dataset.add, 1);
+    if (cart[t.dataset.add] > 0) {
+      toast(byId(t.dataset.add).name + " added");
+    }
+  } else if (t.dataset.q) {
+    change(t.dataset.id, Number(t.dataset.q));
+  } else if (t.dataset.fulfillment) {
+    setFulfillment(t.dataset.fulfillment);
+  } else if (t.matches("[data-open-cart]")) {
+    openCart(true);
+  } else if (t.matches("[data-close-cart]")) {
+    openCart(false);
+  } else if (t.matches("[data-open-tracker]")) {
+    openTracker(true);
+  } else if (t.id === "closeTracker") {
+    openTracker(false);
+  } else if (t.id === "payFlw") {
+    payWithFlutterwave();
+  } else if (t.id === "spotPrev") {
+    renderSpotlight(spotIndex - 1);
+    startSpotlightTimer();
+  } else if (t.id === "spotNext") {
+    renderSpotlight(spotIndex + 1);
+    startSpotlightTimer();
+  } else if (t.id === "spotCta") {
+    const targetCat = t.dataset.catJump;
+    if (targetCat && CATS.includes(targetCat)) {
+      activeCat = targetCat;
+      renderCats();
+      renderMenu();
+    }
+  } else if (t.dataset.copy) {
+    const v = t.dataset.copy;
+    const done = () => {
+      t.textContent = "Copied";
+      setTimeout(() => (t.textContent = "Copy"), 1400);
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(v).then(done, () => {});
+  }
+});
+
+$("#scrim").addEventListener("click", () => openCart(false));
+$("#trackerModal")?.addEventListener("click", (e) => {
+  if (e.target.id === "trackerModal") openTracker(false);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") {
+    openCart(false);
+    openTracker(false);
+  }
+});
+
+["cName", "cPhone", "cEmail", "cAddress", "cNote"].forEach((id) => {
+  $("#" + id)?.addEventListener("input", renderCart);
+});
+
+renderCats();
+renderMenu();
+setFulfillment("pickup");
+updateTrackerNavVisibility();
+renderSpotlight(0);
+startSpotlightTimer();
+if (activeOrder?.orderId) {
+  attachActiveOrderListener(activeOrder.orderId);
+}
