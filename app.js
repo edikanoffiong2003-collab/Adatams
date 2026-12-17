@@ -1,3 +1,5 @@
+import { saveReviewToCloud, watchReviews } from "./firebase-reviews.js";
+
 import { saveOrderToCloud, watchOrderStatus } from "./firebase-orders.js";
 
 const WA_NUMBER = "2349114662901";
@@ -781,3 +783,75 @@ startSpotlightTimer();
 if (activeOrder?.orderId) {
   attachActiveOrderListener(activeOrder.orderId);
 }
+
+const reviewModal = document.getElementById("reviewModal");
+const reviewForm = document.getElementById("reviewForm");
+const closeReviewBtn = document.getElementById("closeReview");
+const reviewsList = document.getElementById("reviewsList");
+const reviewRatingBadge = document.getElementById("reviewRatingBadge");
+
+function openReviewModal(show) {
+  if (!reviewModal) return;
+  if (!show && document.activeElement && reviewModal.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+  reviewModal.style.display = show ? "flex" : "none";
+  reviewModal.setAttribute("aria-hidden", String(!show));
+  if (show) {
+    document.getElementById("revName")?.focus();
+  }
+}
+
+document.addEventListener("click", (e) => {
+  const trigger = e.target.closest("[data-open-review]");
+  if (trigger) {
+    e.preventDefault();
+    openReviewModal(true);
+    return;
+  }
+
+  if (e.target.closest("#closeReview") || e.target === reviewModal) {
+    openReviewModal(false);
+  }
+});
+
+closeReviewBtn?.addEventListener("click", () => openReviewModal(false));
+
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && reviewModal?.style.display === "flex") {
+    openReviewModal(false);
+  }
+});
+
+function renderLiveReviews(reviews = []) {
+  if (!reviewsList) return;
+  if (!reviews.length) {
+    if (reviewRatingBadge) reviewRatingBadge.innerHTML = "&#9733; 5.0 <span>(0 reviews)</span>";
+    reviewsList.innerHTML = "<p>No reviews yet.</p>";
+    return;
+  }
+  const avg = (reviews.reduce((s, r) => s + Number(r.rating || 5), 0) / reviews.length).toFixed(1);
+  if (reviewRatingBadge) reviewRatingBadge.innerHTML = `&#9733; ${avg} <span>(${reviews.length} reviews)</span>`;
+  reviewsList.innerHTML = reviews.map((r) => `
+    <article>
+      <div>${"★".repeat(Number(r.rating) || 5)}</div>
+      <p>"${r.comment || ""}"</p>
+      <b>— ${r.customerName || "Customer"}</b>
+    </article>
+  `).join("");
+}
+
+reviewForm?.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const customerName = document.getElementById("revName")?.value.trim();
+  const rating = Number(document.getElementById("revRating")?.value || 5);
+  const itemOrdered = document.getElementById("revItem")?.value.trim() || "";
+  const comment = document.getElementById("revComment")?.value.trim();
+  if (!customerName || !comment) return;
+
+  await saveReviewToCloud({ customerName, rating, itemOrdered, comment, createdAt: Date.now() });
+  reviewForm.reset();
+  openReviewModal(false);
+});
+
+watchReviews(renderLiveReviews);
