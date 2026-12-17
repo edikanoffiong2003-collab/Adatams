@@ -1,19 +1,7 @@
 import { saveOrderToCloud, watchOrderStatus } from "./firebase-orders.js";
 
-/* ============================================================
-   EDIT HERE: WhatsApp number, Flutterwave key, fees, schedule & menu.
-   - WA_NUMBER: country code + number, no plus or spaces (Nigeria: 234 + number without leading 0)
-   - FLW_PUBLIC_KEY: replace with your Flutterwave public key (test or live)
-   - DELIVERY_FEE: flat delivery fee in Naira (1500 = ₦1,500)
-   - PREP_MINUTES: preparation window in minutes (45)
-   - SHAWARMA_START_HOUR: 24-hour clock start for Shawarma (15 = 3:00 PM)
-   - SPOTLIGHT_INTERVAL_SECONDS: slide rotation interval (40–60s recommended)
-   - price: number in Naira (e.g. 2500) or null to show "Ask for price"
-   - status: "available" or "soon" ("soon" = disabled, cannot be added)
-   - tag: "BESTSELLER", "POPULAR", "NEW" or ""
-   ============================================================ */
 const WA_NUMBER = "2349114662901";
-const FLW_PUBLIC_KEY = "FLWPUBK_TEST-REPLACE_WITH_YOUR_KEY-X";
+const FLW_PUBLIC_KEY = "FLWPUBK_TEST-6948dbf4945dfa36c33b79ba00d9c74b-X";
 const DELIVERY_FEE = 1500;
 const PREP_MINUTES = 45;
 const SHAWARMA_START_HOUR = 15; // 3:00 PM
@@ -297,10 +285,6 @@ function renderCart() {
       ? `Pay ${naira(grandTotal)} with Flutterwave`
       : "Pay Now with Flutterwave";
   }
-
-  const send = $("#send");
-  send.setAttribute("aria-disabled", ids.length ? "false" : "true");
-  send.href = waLink(ids, subtotal, delFee, grandTotal);
 }
 
 function getCustomerForm() {
@@ -313,28 +297,6 @@ function getCustomerForm() {
   };
 }
 
-function waLink(ids, subtotal, delFee, grandTotal) {
-  const lines = ids.map((id) => {
-    const m = byId(id);
-    const unit = typeof m.price === "number" ? ` (${naira(m.price * cart[id])})` : "";
-    return `- ${cart[id]} x ${m.name}${unit}`;
-  });
-  const cust = getCustomerForm();
-  const modeLabel = fulfillment === "delivery" ? `Delivery (+${naira(delFee)})` : "Pickup (Free)";
-  const msg = [
-    "Hello Adetams, I would like to order:",
-    ...lines,
-    `Method: ${modeLabel}`,
-    cust.address && fulfillment === "delivery" ? `Delivery Address: ${cust.address}` : "",
-    typeof grandTotal === "number" && ids.length ? `Total: ${naira(grandTotal)}` : "",
-    cust.name ? `Name: ${cust.name}` : "",
-    cust.phone ? `Phone: ${cust.phone}` : "",
-    cust.note ? `Note: ${cust.note}` : "",
-    `Prep estimate: ${PREP_MINUTES} mins`
-  ].filter(Boolean).join("\n");
-  return `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`;
-}
-
 /* ---------- flutterwave checkout & order tracking ---------- */
 function validateCheckout(ids, grandTotal) {
   if (!ids.length) {
@@ -343,7 +305,7 @@ function validateCheckout(ids, grandTotal) {
   }
   const allPriced = ids.every((id) => typeof byId(id).price === "number");
   if (!allPriced || grandTotal <= 0) {
-    toast("Please use WhatsApp for unpriced items");
+    toast("Please select priced menu items");
     return false;
   }
   const cust = getCustomerForm();
@@ -723,9 +685,13 @@ function toast(t) {
 }
 
 function openCart(on) {
-  $("#drawer").classList.toggle("on", on);
+  const drawer = $("#drawer");
+  if (!on && document.activeElement && drawer?.contains(document.activeElement)) {
+    document.activeElement.blur();
+  }
+  drawer.classList.toggle("on", on);
   $("#scrim").classList.toggle("on", on);
-  $("#drawer").setAttribute("aria-hidden", String(!on));
+  drawer.setAttribute("aria-hidden", String(!on));
 }
 
 function change(id, d) {
