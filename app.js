@@ -1129,3 +1129,151 @@ reviewForm?.addEventListener("submit", async (e) => {
 });
 
 watchReviews(renderLiveReviews);
+
+
+const PAYMENT_API_BASE = "https://YOUR-BACKEND-URL-HERE"; 
+
+function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transactionId = "", paymentStatus = "PENDING_VERIFICATION", readyAtOverride = null) {
+  const cust = getCustomerForm();
+  const now = Date.now();
+  const orderId = "ADT-" + String(now).slice(-6) + "-" + Math.floor(Math.random() * 90 + 10);
+
+  const items = ids.map((id) => {
+    const m = byId(id);
+    return { id: m.id, name: m.name, qty: cart[id], price: m.price };
+  });
+
+  const record = {
+    orderId,
+    txRef,
+    transactionId: transactionId ? String(transactionId) : "",
+    customer: cust,
+    fulfillment,
+    deliveryFee: delFee,
+    subtotal,
+    total: grandTotal,
+    items,
+    paymentStatus, // "PENDING_VERIFICATION" until backend verifies
+    fulfillmentStatus: "PREPARING",
+    createdAt: now,
+    paidAt: paymentStatus === "PAID" ? now : null,
+    readyAt: typeof readyAtOverride === "number" ? readyAtOverride : null
+  };
+
+  trackedOrders = [record, ...trackedOrders.filter((o) => o.orderId !== orderId)].slice(0, MAX_TRACKED_ORDERS);
+  selectedOrderId = record.orderId;
+  saveTrackedOrders();
+  try {
+    const history = JSON.parse(localStorage.getItem("adetams-orders-log") || "[]");
+    history.unshift(record);
+    localStorage.setItem("adetams-orders-log", JSON.stringify(history.slice(0, 50)));
+  } catch (e) {}
+
+  saveOrderToCloud(record).catch(() => {});
+  attachOrderListener(record.orderId);
+
+  cart = {};
+  saveCart();
+  renderCart();
+  renderMenu();
+  updateTrackerNavVisibility();
+  return record;
+}
+
+async function verifyOrderWithBackend(orderId, txRef, transactionId) {
+  const res = await fetch(`${PAYMENT_API_BASE}/api/verify-order`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ orderId, txRef, transactionId })
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.verified) {
+    throw new Error(data.error || "Payment could not be verified yet");
+  }
+  return data;
+}
+
+function payWithFlutterwave() {
+  const ids = getCartIds();
+  const subtotal = getSubtotal(ids);
+  const delFee = getDeliveryFee(ids);
+  const grandTotal = subtotal + delFee;
+  if (!validateCheckout(ids, grandTotal)) return;
+  if (typeof window.FlutterwaveCheckout !== "function") {
+    toast("Flutterwave SDK failed to load. Check internet connection.");
+    return;
+  }
+
+  const cust = getCustomerForm();
+  const orderId = "ADT-" + String(Date.now()).slice(-6) + "-" + Math.floor(Math.random() * 90 + 10);
+  const txRef = "ADETAMS_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+
+  window.FlutterwaveCheckout({
+    public_key: FLW_PUBLIC_KEY,
+    tx_ref: txRef,
+    amount: grandTotal,
+    currency: "NGN",
+    payment_options: "card,mobilemoneynigeria,ussd,banktransfer",
+    customer: { email: cust.email, phone_number: cust.phone, name: cust.name },
+    meta: {
+      orderId,
+      fulfillment,
+      address: fulfillment === "delivery" ? cust.address : "Pickup at Alakahia",
+      prep_minutes: PREP_MINUTES,
+      items_summary: ids.map((id) => `${cart[id]}x ${byId(id).name}`).join(", ")
+    },
+    customizations: {
+      title: "Adetams Pastries",
+      description: `${fulfillment === "delivery" ? "Delivery" : "Pickup"} order (${PREP_MINUTES}m prep)`,
+      logo: "https://checkout.flutterwave.com/assets/img/rave-logo.png"
+    },
+    callback: async function (response) {
+      const txId = response?.transaction_id;
+      if (!response || !txId) {
+        toast("No transaction ID returned. Awaiting webhook confirmation.");
+        return;
+      }
+
+      // Save pending order first (never mark PAID from browser alone)
+      const pending = createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, txId, "PENDING_VERIFICATION", null);
+      pending.orderId = orderId;
+      trackedOrders = trackedOrders.map((o) => (o.orderId === pending.orderId ? pending : o));
+      selectedOrderId = orderId;
+      saveTrackedOrders();
+      openCart(false);
+      openTracker(true);
+      toast("Verifying payment with server...");
+
+      try {
+        const verified = await verifyOrderWithBackend(orderId, txRef, txId);
+        trackedOrders = trackedOrders.map((o) =>
+          o.orderId === orderId ? { ...o, paymentStatus: "PAID", readyAt: verified.readyAt || (Date.now() + PREP_MINUTES * 60 * 1000) } : o
+        );
+        saveTrackedOrders();
+        renderTrackerContent();
+        toast(`Payment verified! Order ${orderId}`);
+      } catch (err) {
+        console.warn("Verification pending:", err);
+        toast("Pending verification — webhook will update status");
+      }
+    },
+    onclose: function () {
+      toast("Checkout closed");
+    }
+  });
+}
+
+const _origRenderTrackerContent = renderTrackerContent;
+renderTrackerContent = function () {
+  _origRenderTrackerContent();
+  const order = getSelectedOrder();
+  if (!order) return;
+  const timerEl = $("#trkCountdown");
+  const badgeEl = $("#trkStatusBadge");
+  const labelEl = $("#trkTimerLabel");
+  if (order.paymentStatus !== "PAID") {
+    if (timerEl) timerEl.textContent = "--:--";
+    if (labelEl) labelEl.textContent = "Awaiting Payment Verification";
+    if (badgeEl) badgeEl.textContent = "Pending verification (timer starts after confirmation)";
+  }
+};
