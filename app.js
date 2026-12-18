@@ -1,6 +1,22 @@
-import { saveReviewToCloud, watchReviews } from "./firebase-reviews.js";
-
-import { saveOrderToCloud, watchOrderStatus } from "./firebase-orders.js";
+/* Firebase is optional: if it fails to load, the menu, cart and payment still work. */
+let saveReviewToCloud = async () => { throw new Error("Reviews are offline"); };
+let watchReviews = () => {};
+let saveOrderToCloud = async () => {};
+let watchOrderStatus = () => () => {};
+try {
+  const fbReviews = await import("./firebase-reviews.js");
+  saveReviewToCloud = fbReviews.saveReviewToCloud;
+  watchReviews = fbReviews.watchReviews;
+} catch (e) {
+  console.warn("Firebase reviews not loaded:", e);
+}
+try {
+  const fbOrders = await import("./firebase-orders.js");
+  saveOrderToCloud = fbOrders.saveOrderToCloud;
+  watchOrderStatus = fbOrders.watchOrderStatus;
+} catch (e) {
+  console.warn("Firebase orders not loaded, live tracking is off:", e);
+}
 
 const WA_NUMBER = "2349114662901";
 const FLW_PUBLIC_KEY = "FLWPUBK_TEST-6948dbf4945dfa36c33b79ba00d9c74b-X";
@@ -14,35 +30,68 @@ const MENU = [
   {
     id: "zobo",
     cat: "Beverages",
-    name: "Zobo Drink",
+    name: "Zobo Drink 500ml",
     img: "img/can-zobo.webp",
     kind: "cut",
     tag: "BESTSELLER",
-    price: 1500,
+    price: 2500,
     status: "available",
-    desc: "Hibiscus, pineapple and ginger. 100% natural, served chilled."
+    desc: "Hibiscus, pineapple and ginger. 100% natural, served chilled. 500ml."
+  },
+  {
+    id: "zobo750",
+    cat: "Beverages",
+    name: "Zobo Drink 750ml",
+    img: "img/can-zobo.webp",
+    kind: "cut",
+    tag: "",
+    price: 3000,
+    status: "available",
+    desc: "Hibiscus, pineapple and ginger. 100% natural, served chilled. Big 750ml."
   },
   {
     id: "tigernut",
     cat: "Beverages",
-    name: "Tigernut Drink",
+    name: "Tigernut Drink 500ml",
     img: "img/can-tigernut.webp",
     kind: "cut",
     tag: "POPULAR",
-    price: 1500,
+    price: 2500,
     status: "available",
-    desc: "Tigernut, ginger, coconut and dates. Shake well before drinking."
+    desc: "Tigernut, ginger, coconut and dates. Shake well before drinking. 500ml."
+  },
+  {
+    id: "tigernut750",
+    cat: "Beverages",
+    name: "Tigernut Drink 750ml",
+    img: "img/can-tigernut.webp",
+    kind: "cut",
+    tag: "",
+    price: 3000,
+    status: "available",
+    desc: "Tigernut, ginger, coconut and dates. Shake well before drinking. Big 750ml."
   },
   {
     id: "smoothie",
     cat: "Beverages",
-    name: "Smoothie",
-    img: "",
+    name: "Smoothie 500ml",
+    img: "img/smoothie.webp",
+    kind: "cut",
+    tag: "NEW",
+    price: 2000,
+    status: "available",
+    desc: "Fresh fruit smoothie, blended to order. 500ml cup."
+  },
+  {
+    id: "smoothie750",
+    cat: "Beverages",
+    name: "Smoothie 750ml",
+    img: "img/smoothie.webp",
     kind: "cut",
     tag: "",
-    price: null,
-    status: "soon",
-    desc: "Fresh fruit smoothie. Not available for now, photo coming soon."
+    price:  2000,
+    status: "available",
+    desc: "Fresh fruit smoothie, blended to order. Big 750ml cup."
   },
   {
     id: "parfait",
@@ -62,7 +111,7 @@ const MENU = [
     img: "img/dish-hotdog.webp",
     kind: "round",
     tag: "POPULAR",
-    price: 2500,
+    price: 700,
     status: "available",
     desc: "Crispy golden coating, stretchy melted cheese, ketchup and mustard."
   },
@@ -80,11 +129,11 @@ const MENU = [
   {
     id: "shawarma",
     cat: "Savory Meals",
-    name: "Shawarma",
+    name: "Beef Shawarma",
     img: "img/dish-wrap.webp",
     kind: "round",
     tag: "BESTSELLER",
-    price: 3500,
+    price: 3000,
     status: "available",
     availableFromHour: SHAWARMA_START_HOUR,
     desc: "Toasted wrap loaded with sausage, creamy sauce, cabbage and carrot. Served from 3:00 PM."
@@ -96,11 +145,75 @@ const MENU = [
     img: "img/dish-fries.webp",
     kind: "cut",
     tag: "",
-    price: 2000,
+    price: 1200,
     status: "available",
     desc: "Hot, golden and crispy. Perfect with any drink."
   }
 ];
+
+/* Items orderable by tapping prices on the swipe-menu pictures. They are hidden from the grid.
+   [id, name, price, thumbnail, shawarma-hours?]  Edit prices here to match the price lists. */
+const FLYER_ITEMS = [
+  /* Noodles menu */
+  ["nd-plain", "Plain Noodles", 1800, "noodles-thumb"],
+  ["nd-egg", "Egg Noodles", 2000, "noodles-thumb"],
+  ["nd-stirfry", "Stir Fry Noodles", 3000, "noodles-thumb"],
+  ["nd-suya", "Suya Noodles", 3000, "noodles-thumb"],
+  ["nd-chicken", "Chicken Noodles", 3500, "noodles-thumb"],
+  ["nd-beef", "Beef Noodles", 3500, "noodles-thumb"],
+  ["nd-sausage", "Sausage Noodles", 3500, "noodles-thumb"],
+  ["nd-chickegg", "Chicken & Egg Noodles", 4000, "noodles-thumb"],
+  ["nd-beefegg", "Beef & Egg Noodles", 4000, "noodles-thumb"],
+  ["nd-mixed", "Mixed Protein Noodles (Chicken, Beef & Egg)", 5000, "noodles-thumb"],
+  ["nd-stirfried", "Stir-Fried Noodles (special)", 3100, "noodles-thumb"],
+  ["nd-loaded", "Loaded Noodles (from)", 3500, "noodles-thumb"],
+  ["ad-egg", "Extra Egg", 350, "noodles-thumb"],
+  ["ad-chicken", "Extra Chicken", 1000, "noodles-thumb"],
+  ["ad-beef", "Extra Beef", 700, "noodles-thumb"],
+  ["ad-veg", "Extra Veggies", 500, "noodles-thumb"],
+  /* Drinks and juices (500ml / 750ml) */
+  ["tnbanana", "Tigernut with Banana 500ml", 2500, "can-tigernut"],
+  ["tnbanana750", "Tigernut with Banana 750ml", 3000, "can-tigernut"],
+  ["detox", "Detox Drink 500ml", 2500, "cup-green"],
+  ["detox750", "Detox Drink 750ml", 3000, "cup-green"],
+  ["beetroot", "Beetroot Drink 500ml", 2500, "cup-berry"],
+  ["beetroot750", "Beetroot Drink 750ml", 3000, "cup-berry"],
+  ["pineapple", "Pineapple Juice 500ml", 2500, "cup-orange"],
+  ["pineapple750", "Pineapple Juice 750ml", 3000, "cup-orange"],
+  ["watermelon", "Watermelon Juice 500ml", 2500, "cup-red"],
+  ["watermelon750", "Watermelon Juice 750ml", 3000, "cup-red"],
+  ["glowup", "Glow Up Juice 500ml", 2500, "cup-berry"],
+  ["glowup750", "Glow Up Juice 750ml", 3000, "cup-berry"],
+  ["fruitmix", "Fruit Mix Juice 500ml", 2500, "cup-orange"],
+  ["fruitmix750", "Fruit Mix Juice 750ml", 3000, "cup-orange"],
+  /* Food menu */
+  ["indomie", "Noodles (Indomie)", 1500, "noodles-thumb"],
+  ["toast", "Toast Bread", 1500, "toast-thumb"],
+  ["chips", "Chips", 1500, "dish-fries"],
+  /* Shawarma menu (served from 3:00 PM) */
+  ["shawarma-sausage", "Extra Sausage (shawarma)", 300, "dish-wrap", true],
+  ["shawarma-beef", "Extra Beef (shawarma)", 500, "dish-wrap", true],
+  ["combo-zobo", "Shawarma + Zobo", 3800, "dish-wrap", true],
+  ["combo-tigernut", "Shawarma + Tigernut", 5000, "dish-wrap", true],
+  ["combo-smoothie", "Shawarma + Smoothie", 5000, "dish-wrap", true],
+  ["combo-juice", "Shawarma + Fruit Juice", 4900, "dish-wrap", true]
+];
+FLYER_ITEMS.forEach(([id, name, price, thumb, shawarmaHours]) => {
+  const item = {
+    id,
+    cat: "Price list",
+    name,
+    img: "img/" + thumb + ".webp",
+    kind: "cut",
+    tag: "",
+    price,
+    status: "available",
+    hidden: true,
+    desc: ""
+  };
+  if (shawarmaHours) item.availableFromHour = SHAWARMA_START_HOUR;
+  MENU.push(item);
+});
 
 const CATS = ["All", "Beverages", "Parfait", "Korean Hotdog", "Savory Meals", "Small Bites"];
 const CAT_IMG = {
@@ -116,8 +229,9 @@ const $ = (s, r = document) => r.querySelector(s);
 const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
 const naira = (n) => "₦" + Number(n || 0).toLocaleString("en-NG");
 const byId = (id) => MENU.find((m) => m.id === id);
-
 let cart = {};
+window.ADETAMS = { menu: MENU, naira, cart: () => cart };
+
 try {
   cart = JSON.parse(localStorage.getItem("adetams-cart") || "{}") || {};
 } catch (e) {
@@ -186,7 +300,7 @@ function renderCats() {
 
 /* ---------- menu ---------- */
 function renderMenu() {
-  const list = MENU.filter((m) => activeCat === "All" || m.cat === activeCat);
+  const list = MENU.filter((m) => !m.hidden && (activeCat === "All" || m.cat === activeCat));
   $("#grid").innerHTML = list.map((m) => {
     const soon = m.status === "soon";
     const timeBlocked = !soon && isItemTimeBlocked(m);
@@ -279,6 +393,8 @@ function renderCart() {
   if ($("#dSub")) $("#dSub").textContent = naira(subtotal);
   if ($("#dDelFee")) $("#dDelFee").textContent = naira(delFee);
   $("#dTotal").textContent = ids.length && allPriced ? naira(grandTotal) : ids.length ? "Confirm price" : "₦0";
+
+  window.dispatchEvent(new CustomEvent("adetams:cart"));
 
   const payBtn = $("#payFlw");
   if (payBtn) {
@@ -615,12 +731,12 @@ const SPOTLIGHT_SLIDES = [
   {
     eyebrow: "Fruit blends",
     title: "Fresh Fruit Smoothie.",
-    desc: "Smooth, chilled fruit goodness blended for a light, refreshing sip—check the menu for availability and updates.",
+    desc: "Smooth, chilled fruit goodness blended fresh to order. 500ml for ₦2,000 or 750ml for ₦3,500.",
     primaryTags: ["Fruit Blend", "Chilled Sip", "Natural Vibe"],
-    secondaryTags: ["Menu Highlight"],
-    ctaText: "Explore menu",
+    secondaryTags: ["500ml ₦2,000", "750ml ₦3,500"],
+    ctaText: "See smoothies",
     categoryJump: "Beverages",
-    mainImg: "img/hf-1.webp",
+    mainImg: "img/smoothie.webp",
     secImg: "",
     showSec: false
   }
@@ -849,9 +965,15 @@ reviewForm?.addEventListener("submit", async (e) => {
   const comment = document.getElementById("revComment")?.value.trim();
   if (!customerName || !comment) return;
 
-  await saveReviewToCloud({ customerName, rating, itemOrdered, comment, createdAt: Date.now() });
-  reviewForm.reset();
-  openReviewModal(false);
+  try {
+    await saveReviewToCloud({ customerName, rating, itemOrdered, comment, createdAt: Date.now() });
+    reviewForm.reset();
+    openReviewModal(false);
+    toast("Thank you! Your review was posted");
+  } catch (err) {
+    console.warn("Review not saved:", err);
+    toast("Could not post your review right now. Please try again.");
+  }
 });
 
 watchReviews(renderLiveReviews);

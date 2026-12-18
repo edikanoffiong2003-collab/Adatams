@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Montserrat:wght@600;700;800;900&display=swap">
 <link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="showcase.css">
 </head>
 <body>
 
@@ -20,6 +21,7 @@
     </a>
     <nav class="nav" aria-label="Main">
       <a href="#menu">Menu</a>
+      <a href="#fullmenu">Price list</a>
       <a href="#why">Why Adetams</a>
       <a href="#reviews">Reviews</a>
       <a href="#how">How to order</a>
@@ -79,6 +81,47 @@
       <p>Tap Add on anything you want, then pay securely online and track your 45-minute prep live.</p>
     </div>
     <div class="grid" id="grid"></div>
+  </div>
+</section>
+
+<section class="section showcase" id="fullmenu">
+  <div class="wrap">
+    <div class="sc-copy">
+      <span class="eyebrow">Full menu &amp; prices</span>
+      <h2>Swipe through the whole menu.</h2>
+      <p>Noodles, drinks and juices, shawarma combos and fresh smoothies. Swipe, tap a menu to see every price, pick what you want, then pay online.</p>
+      <ul>
+        <li><i>1</i><span>Swipe to browse each menu</span></li>
+        <li><i>2</i><span>Tap <b>See full menu</b>, pick your items and sizes</span></li>
+        <li><i>3</i><span>Tap <b>Checkout</b> and pay securely with Flutterwave</span></li>
+      </ul>
+      <button class="btn btn-dark" type="button" data-open-cart>Open my order</button>
+    </div>
+
+    <div class="sc" id="sc" role="region" aria-roledescription="carousel" aria-label="Adetams menus" tabindex="0">
+      <div class="sc-top">
+        <span class="sc-brand">ADE<b>TAMS</b></span>
+        <span class="sc-brand" id="scCount" style="font-weight:700;letter-spacing:.06em;color:var(--muted)">1 / 4</span>
+        <button class="sc-cart" type="button" data-open-cart aria-label="Open your order">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
+          <span class="sc-n cart-count">0</span>
+        </button>
+      </div>
+      <button class="sc-arrow prev" type="button" aria-label="Previous menu">&larr;</button>
+      <button class="sc-arrow next" type="button" aria-label="Next menu">&rarr;</button>
+      <div class="sc-view" aria-live="polite"></div>
+      <div class="sc-dots" aria-label="Choose a menu"></div>
+      <div class="sc-hint"><span>&larr;</span> Swipe to see more <span>&rarr;</span></div>
+      <div class="sc-bits" aria-hidden="true">
+        <img src="img/hf-1.webp" alt="" style="left:-6px"><img src="img/da-1.webp" alt="" style="left:44px;width:46px"><img src="img/gi-1.webp" alt="" style="right:40px;width:50px"><img src="img/cb-1.webp" alt="" style="right:-8px">
+      </div>
+      <div class="sc-scrim"></div>
+      <aside class="sc-sheet" aria-hidden="true" aria-label="Menu details">
+        <div class="sc-sh-head"><h3></h3><button class="sc-zoom" type="button" hidden>Fit</button><button class="sc-x" type="button" aria-label="Close">&times;</button></div>
+        <div class="sc-sh-body"></div>
+        <div class="sc-sh-foot"></div>
+      </aside>
+    </div>
   </div>
 </section>
 
@@ -256,6 +299,7 @@
           <option value="Jollof and Chicken">Jollof and Chicken</option>
           <option value="Shawarma">Shawarma</option>
           <option value="Golden Fries">Golden Fries</option>
+          <option value="Smoothie">Smoothie</option>
         </select>
       </div>
 
@@ -357,5 +401,6 @@
 <!-- Flutterwave Inline Checkout SDK -->
 <script src="https://checkout.flutterwave.com/v3.js"></script>
 <script type="module" src="app.js"></script>
+<script src="showcase.js" defer></script>
 </body>
 </html>
