@@ -89,7 +89,7 @@ const MENU = [
     img: "img/smoothie.webp",
     kind: "cut",
     tag: "",
-    price:  2000,
+    price: 2000,
     status: "available",
     desc: "Fresh fruit smoothie, blended to order. Big 750ml cup."
   },
@@ -240,31 +240,116 @@ try {
 
 let fulfillment = "pickup"; // "pickup" | "delivery"
 let activeCat = "All";
-let activeOrder = null;
+
+/* ---------- multi-order tracking state ---------- */
+const TRACKED_ORDERS_KEY = "adetams-tracked-orders";
+const MAX_TRACKED_ORDERS = 20;
+
+let trackedOrders = [];
 try {
-  activeOrder = JSON.parse(localStorage.getItem("adetams-active-order") || "null");
+  const parsed = JSON.parse(localStorage.getItem(TRACKED_ORDERS_KEY) || "[]");
+  if (Array.isArray(parsed)) trackedOrders = parsed;
 } catch (e) {
-  activeOrder = null;
+  trackedOrders = [];
 }
 
-let unsubscribeOrder = null;
-
-function attachActiveOrderListener(orderId) {
-  if (typeof unsubscribeOrder === "function") {
-    unsubscribeOrder();
-    unsubscribeOrder = null;
+// Backwards-compatible migration from single-order storage
+try {
+  const legacyOrder = JSON.parse(localStorage.getItem("adetams-active-order") || "null");
+  if (legacyOrder?.orderId && !trackedOrders.some((o) => o.orderId === legacyOrder.orderId)) {
+    trackedOrders.unshift(legacyOrder);
   }
-  if (!orderId) return;
+} catch (e) {}
 
-  unsubscribeOrder = watchOrderStatus(orderId, (cloudOrder) => {
-    activeOrder = { ...activeOrder, ...cloudOrder };
-    try {
-      localStorage.setItem("adetams-active-order", JSON.stringify(activeOrder));
-    } catch (e) {}
+trackedOrders = trackedOrders
+  .filter((o) => o && o.orderId)
+  .slice(0, MAX_TRACKED_ORDERS);
+
+let selectedOrderId = trackedOrders[0]?.orderId || null;
+const orderListeners = new Map();
+
+function saveTrackedOrders() {
+  try {
+    trackedOrders = trackedOrders.slice(0, MAX_TRACKED_ORDERS);
+    localStorage.setItem(TRACKED_ORDERS_KEY, JSON.stringify(trackedOrders));
+    if (trackedOrders[0]) {
+      localStorage.setItem("adetams-active-order", JSON.stringify(trackedOrders[0]));
+    }
+  } catch (e) {}
+}
+
+function getSelectedOrder() {
+  if (!trackedOrders.length) return null;
+  const found = trackedOrders.find((o) => o.orderId === selectedOrderId);
+  if (found) return found;
+  selectedOrderId = trackedOrders[0].orderId;
+  return trackedOrders[0];
+}
+
+function attachOrderListener(orderId) {
+  if (!orderId || orderListeners.has(orderId)) return;
+
+  const unsub = watchOrderStatus(orderId, (cloudOrder) => {
+    if (!cloudOrder) return;
+    trackedOrders = trackedOrders.map((o) =>
+      o.orderId === orderId ? { ...o, ...cloudOrder, orderId } : o
+    );
+    saveTrackedOrders();
     if ($("#trackerModal")?.style.display === "flex") {
       renderTrackerContent();
     }
   });
+
+  if (typeof unsub === "function") {
+    orderListeners.set(orderId, unsub);
+  }
+}
+
+function syncAllTrackedListeners() {
+  const activeIds = new Set(trackedOrders.map((o) => o.orderId));
+  for (const [id, unsub] of orderListeners.entries()) {
+    if (!activeIds.has(id)) {
+      try { unsub(); } catch (e) {}
+      orderListeners.delete(id);
+    }
+  }
+  trackedOrders.forEach((o) => attachOrderListener(o.orderId));
+}
+
+function removeTrackedOrder(orderId) {
+  const unsub = orderListeners.get(orderId);
+  if (typeof unsub === "function") {
+    try { unsub(); } catch (e) {}
+    orderListeners.delete(orderId);
+  }
+  trackedOrders = trackedOrders.filter((o) => o.orderId !== orderId);
+  if (selectedOrderId === orderId) {
+    selectedOrderId = trackedOrders[0]?.orderId || null;
+  }
+  saveTrackedOrders();
+  updateTrackerNavVisibility();
+  renderTrackerContent();
+}
+
+function clearCompletedTrackedOrders() {
+  const remaining = trackedOrders.filter((o) => o.fulfillmentStatus !== "COMPLETED");
+  const removedIds = trackedOrders
+    .filter((o) => o.fulfillmentStatus === "COMPLETED")
+    .map((o) => o.orderId);
+  removedIds.forEach((id) => {
+    const unsub = orderListeners.get(id);
+    if (typeof unsub === "function") {
+      try { unsub(); } catch (e) {}
+      orderListeners.delete(id);
+    }
+  });
+  trackedOrders = remaining;
+  if (!trackedOrders.some((o) => o.orderId === selectedOrderId)) {
+    selectedOrderId = trackedOrders[0]?.orderId || null;
+  }
+  saveTrackedOrders();
+  updateTrackerNavVisibility();
+  renderTrackerContent();
 }
 
 const saveCart = () => {
@@ -290,7 +375,9 @@ function formatTimeWindowLabel(hour) {
 
 /* ---------- category row ---------- */
 function renderCats() {
-  $("#catRow").innerHTML = CATS.map((c) => {
+  const catRow = $("#catRow");
+  if (!catRow) return;
+  catRow.innerHTML = CATS.map((c) => {
     const icon = c === "All"
       ? '<svg viewBox="0 0 24 24" fill="none" stroke="#33110E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="2"/></svg>'
       : `<img src="${CAT_IMG[c]}" alt="" class="${CAT_CUT[c] ? "cut" : ""}" width="62" height="62" loading="lazy">`;
@@ -300,8 +387,10 @@ function renderCats() {
 
 /* ---------- menu ---------- */
 function renderMenu() {
+  const grid = $("#grid");
+  if (!grid) return;
   const list = MENU.filter((m) => !m.hidden && (activeCat === "All" || m.cat === activeCat));
-  $("#grid").innerHTML = list.map((m) => {
+  grid.innerHTML = list.map((m) => {
     const soon = m.status === "soon";
     const timeBlocked = !soon && isItemTimeBlocked(m);
     const disabled = soon || timeBlocked;
@@ -454,7 +543,7 @@ function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transaction
   const cust = getCustomerForm();
   const now = Date.now();
   const readyAt = now + PREP_MINUTES * 60 * 1000;
-  const orderId = "ADT-" + String(now).slice(-6);
+  const orderId = "ADT-" + String(now).slice(-6) + "-" + Math.floor(Math.random() * 90 + 10);
 
   const items = ids.map((id) => {
     const m = byId(id);
@@ -482,16 +571,18 @@ function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transaction
     readyAt
   };
 
-  activeOrder = record;
+  trackedOrders = [record, ...trackedOrders.filter((o) => o.orderId !== orderId)].slice(0, MAX_TRACKED_ORDERS);
+  selectedOrderId = record.orderId;
+
   try {
-    localStorage.setItem("adetams-active-order", JSON.stringify(record));
+    saveTrackedOrders();
     const history = JSON.parse(localStorage.getItem("adetams-orders-log") || "[]");
     history.unshift(record);
     localStorage.setItem("adetams-orders-log", JSON.stringify(history.slice(0, 50)));
   } catch (e) {}
 
   saveOrderToCloud(record).catch(() => {});
-  attachActiveOrderListener(record.orderId);
+  attachOrderListener(record.orderId);
 
   cart = {};
   saveCart();
@@ -557,9 +648,55 @@ function payWithFlutterwave() {
 
 function updateTrackerNavVisibility() {
   const btn = $("#navTrackBtn");
-  if (btn) {
-    btn.style.display = activeOrder ? "inline-flex" : "none";
+  if (!btn) return;
+  const n = trackedOrders.length;
+  btn.style.display = n > 0 ? "inline-flex" : "none";
+  if (n > 0) {
+    btn.textContent = n > 1 ? `Track (${n})` : "Track Order";
   }
+}
+
+function ensureTrackerSwitcherEl() {
+  const activeBox = $("#trkActiveBox");
+  if (!activeBox || !activeBox.parentNode) return null;
+  let switcher = $("#trkOrderSwitcher");
+  if (!switcher) {
+    switcher = document.createElement("div");
+    switcher.id = "trkOrderSwitcher";
+    switcher.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;align-items:center;";
+    activeBox.parentNode.insertBefore(switcher, activeBox);
+  }
+  return switcher;
+}
+
+function getOrderStatusLabel(order) {
+  if (!order) return "";
+  if (order.fulfillmentStatus === "COMPLETED") return "Completed";
+  if (order.fulfillmentStatus === "DISPATCHED") return "Rider on the way";
+  if (order.fulfillmentStatus === "READY") {
+    return order.fulfillment === "delivery" ? "Ready for dispatch" : "Ready for pickup";
+  }
+  return "Preparing";
+}
+
+function renderOrderSwitcher() {
+  const switcher = ensureTrackerSwitcherEl();
+  if (!switcher) return;
+  if (trackedOrders.length <= 1) {
+    switcher.innerHTML = "";
+    switcher.style.display = "none";
+    return;
+  }
+  switcher.style.display = "flex";
+  const hasCompleted = trackedOrders.some((o) => o.fulfillmentStatus === "COMPLETED");
+  const tabsHtml = trackedOrders.map((o) => {
+    const isSelected = o.orderId === selectedOrderId;
+    return `<button type="button" data-select-order="${o.orderId}" style="padding:6px 10px;border-radius:999px;border:1px solid #33110E;font-size:.78rem;font-weight:700;cursor:pointer;background:${isSelected ? "#33110E" : "#FFF8E7"};color:${isSelected ? "#FFD982" : "#33110E"}">${o.orderId} · ${getOrderStatusLabel(o)}</button>`;
+  }).join("");
+  const clearBtn = hasCompleted
+    ? `<button type="button" data-clear-completed style="margin-left:auto;padding:5px 9px;border-radius:999px;border:1px dashed rgba(51,17,14,.4);background:transparent;color:#33110E;font-size:.74rem;cursor:pointer">Clear completed</button>`
+    : "";
+  switcher.innerHTML = tabsHtml + clearBtn;
 }
 
 let countdownInterval = null;
@@ -570,46 +707,55 @@ function renderTrackerContent() {
   const activeBox = $("#trkActiveBox");
   if (!titleEl || !metaEl || !activeBox) return;
 
-  if (!activeOrder) {
+  const currentOrder = getSelectedOrder();
+  if (!currentOrder) {
+    const switcher = $("#trkOrderSwitcher");
+    if (switcher) switcher.style.display = "none";
     titleEl.textContent = "No active order yet";
     metaEl.textContent = "Place an order and pay with Flutterwave to track your 45-minute preparation countdown here.";
     activeBox.style.display = "none";
     return;
   }
 
+  renderOrderSwitcher();
   activeBox.style.display = "block";
-  const isDelivery = activeOrder.fulfillment === "delivery";
-  titleEl.textContent = `Order ${activeOrder.orderId} · ${isDelivery ? "Delivery" : "Pickup"}`;
-  metaEl.textContent = `Paid ${naira(activeOrder.total)} · Ref: ${activeOrder.txRef}`;
+  const isDelivery = currentOrder.fulfillment === "delivery";
+  titleEl.textContent = `Order ${currentOrder.orderId} · ${isDelivery ? "Delivery" : "Pickup"}`;
+  metaEl.textContent = `Paid ${naira(currentOrder.total)} · Ref: ${currentOrder.txRef}`;
 
   const itemsHtml = [
-    ...activeOrder.items.map((i) => `<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>${i.qty} &times; ${i.name}</span><b>${naira(i.price * i.qty)}</b></div>`),
+    ...(currentOrder.items || []).map((i) => `<div style="display:flex;justify-content:space-between;margin-bottom:4px"><span>${i.qty} &times; ${i.name}</span><b>${naira(i.price * i.qty)}</b></div>`),
     isDelivery
-      ? `<div style="display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(51,17,14,.2)"><span>Delivery fee</span><b>${naira(activeOrder.deliveryFee)}</b></div><div style="font-size:.82rem;opacity:.85;margin-top:4px">Address: ${activeOrder.customer.address}</div>`
-      : `<div style="font-size:.82rem;opacity:.85;margin-top:6px">Pickup location: Opposite Assemblies Church, Alakahia</div>`
+      ? `<div style="display:flex;justify-content:space-between;margin-top:6px;padding-top:6px;border-top:1px dashed rgba(51,17,14,.2)"><span>Delivery fee</span><b>${naira(currentOrder.deliveryFee)}</b></div><div style="font-size:.82rem;opacity:.85;margin-top:4px">Address: ${currentOrder.customer?.address || ""}</div>`
+      : `<div style="font-size:.82rem;opacity:.85;margin-top:6px">Pickup location: Opposite Assemblies Church, Alakahia</div>`,
+    `<div style="margin-top:8px;text-align:right"><button type="button" data-remove-order="${currentOrder.orderId}" style="background:none;border:none;color:#7a2e25;font-size:.78rem;text-decoration:underline;cursor:pointer">Remove from tracker</button></div>`
   ].join("");
-  $("#trkItemsSummary").innerHTML = itemsHtml;
+  if ($("#trkItemsSummary")) $("#trkItemsSummary").innerHTML = itemsHtml;
 
   const receiptMsg = [
-    `Hello Adetams, I just paid for Order ${activeOrder.orderId}!`,
-    `Amount Paid: ${naira(activeOrder.total)} (Ref: ${activeOrder.txRef})`,
-    `Method: ${isDelivery ? "Delivery - " + activeOrder.customer.address : "Pickup at Alakahia"}`,
-    `Customer: ${activeOrder.customer.name} (${activeOrder.customer.phone})`,
-    ...activeOrder.items.map((i) => `- ${i.qty} x ${i.name}`)
+    `Hello Adetams, I just paid for Order ${currentOrder.orderId}!`,
+    `Amount Paid: ${naira(currentOrder.total)} (Ref: ${currentOrder.txRef})`,
+    `Method: ${isDelivery ? "Delivery - " + (currentOrder.customer?.address || "") : "Pickup at Alakahia"}`,
+    `Customer: ${currentOrder.customer?.name || ""} (${currentOrder.customer?.phone || ""})`,
+    ...(currentOrder.items || []).map((i) => `- ${i.qty} x ${i.name}`)
   ].join("\n");
-  $("#trkWhatsappBtn").href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(receiptMsg)}`;
+  if ($("#trkWhatsappBtn")) {
+    $("#trkWhatsappBtn").href = `https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(receiptMsg)}`;
+  }
 
   function tick() {
-    if (!activeOrder) return;
-    const remainingMs = activeOrder.readyAt - Date.now();
+    const order = getSelectedOrder();
+    if (!order) return;
+    const remainingMs = (order.readyAt || 0) - Date.now();
     const timerEl = $("#trkCountdown");
     const badgeEl = $("#trkStatusBadge");
     const labelEl = $("#trkTimerLabel");
+    const delivery = order.fulfillment === "delivery";
 
-    if (activeOrder.fulfillmentStatus === "COMPLETED") {
-      timerEl.textContent = "00:00";
-      labelEl.textContent = "Order Status";
-      badgeEl.textContent = "Completed";
+    if (order.fulfillmentStatus === "COMPLETED") {
+      if (timerEl) timerEl.textContent = "00:00";
+      if (labelEl) labelEl.textContent = "Order Status";
+      if (badgeEl) badgeEl.textContent = "Completed";
       return;
     }
 
@@ -617,22 +763,22 @@ function renderTrackerContent() {
       const totalSec = Math.floor(remainingMs / 1000);
       const mins = String(Math.floor(totalSec / 60)).padStart(2, "0");
       const secs = String(totalSec % 60).padStart(2, "0");
-      timerEl.textContent = `${mins}:${secs}`;
-      labelEl.textContent = "Estimated Prep Countdown";
-      badgeEl.textContent = activeOrder.fulfillmentStatus === "DISPATCHED"
-        ? "Rider is on the way"
-        : activeOrder.fulfillmentStatus === "READY"
-          ? (isDelivery ? "Ready for rider dispatch" : "Your order is ready for pickup!")
-          : "Preparing your fresh order";
+      if (timerEl) timerEl.textContent = `${mins}:${secs}`;
+      if (labelEl) labelEl.textContent = "Estimated Prep Countdown";
+      if (badgeEl) {
+        badgeEl.textContent = order.fulfillmentStatus === "DISPATCHED"
+          ? "Rider is on the way"
+          : order.fulfillmentStatus === "READY"
+            ? (delivery ? "Ready for rider dispatch" : "Your order is ready for pickup!")
+            : "Preparing your fresh order";
+      }
     } else {
-      timerEl.textContent = "00:00";
-      labelEl.textContent = "Prep Window Complete";
-      if (activeOrder.fulfillmentStatus === "DISPATCHED") {
-        badgeEl.textContent = "Rider is on the way";
-      } else {
-        badgeEl.textContent = isDelivery
-          ? "Ready for rider dispatch"
-          : "Your order is ready for pickup!";
+      if (timerEl) timerEl.textContent = "00:00";
+      if (labelEl) labelEl.textContent = "Prep Window Complete";
+      if (badgeEl) {
+        badgeEl.textContent = order.fulfillmentStatus === "DISPATCHED"
+          ? "Rider is on the way"
+          : (delivery ? "Ready for rider dispatch" : "Your order is ready for pickup!");
       }
     }
   }
@@ -654,7 +800,7 @@ function openTracker(on) {
   }
 }
 
-/* ---------- spotlight slideshow (drinks first, then food & treats; tigernut excluded from food slides) ---------- */
+/* ---------- spotlight slideshow ---------- */
 const SPOTLIGHT_SLIDES = [
   {
     eyebrow: "Our natural drinks",
@@ -796,6 +942,7 @@ function startSpotlightTimer() {
 let toastT;
 function toast(t) {
   const el = $("#toast");
+  if (!el) return;
   el.textContent = t;
   el.classList.add("on");
   clearTimeout(toastT);
@@ -807,9 +954,9 @@ function openCart(on) {
   if (!on && document.activeElement && drawer?.contains(document.activeElement)) {
     document.activeElement.blur();
   }
-  drawer.classList.toggle("on", on);
-  $("#scrim").classList.toggle("on", on);
-  drawer.setAttribute("aria-hidden", String(!on));
+  drawer?.classList.toggle("on", on);
+  $("#scrim")?.classList.toggle("on", on);
+  drawer?.setAttribute("aria-hidden", String(!on));
 }
 
 function change(id, d) {
@@ -829,7 +976,14 @@ document.addEventListener("click", (e) => {
   const t = e.target.closest("button,a");
   if (!t) return;
 
-  if (t.dataset.cat) {
+  if (t.dataset.selectOrder) {
+    selectedOrderId = t.dataset.selectOrder;
+    renderTrackerContent();
+  } else if (t.dataset.removeOrder !== undefined) {
+    removeTrackedOrder(t.dataset.removeOrder);
+  } else if (t.matches("[data-clear-completed]")) {
+    clearCompletedTrackedOrders();
+  } else if (t.dataset.cat) {
     activeCat = t.dataset.cat;
     renderCats();
     renderMenu();
@@ -875,7 +1029,7 @@ document.addEventListener("click", (e) => {
   }
 });
 
-$("#scrim").addEventListener("click", () => openCart(false));
+$("#scrim")?.addEventListener("click", () => openCart(false));
 $("#trackerModal")?.addEventListener("click", (e) => {
   if (e.target.id === "trackerModal") openTracker(false);
 });
@@ -896,9 +1050,7 @@ setFulfillment("pickup");
 updateTrackerNavVisibility();
 renderSpotlight(0);
 startSpotlightTimer();
-if (activeOrder?.orderId) {
-  attachActiveOrderListener(activeOrder.orderId);
-}
+syncAllTrackedListeners();
 
 const reviewModal = document.getElementById("reviewModal");
 const reviewForm = document.getElementById("reviewForm");
@@ -969,10 +1121,10 @@ reviewForm?.addEventListener("submit", async (e) => {
     await saveReviewToCloud({ customerName, rating, itemOrdered, comment, createdAt: Date.now() });
     reviewForm.reset();
     openReviewModal(false);
-    toast("Thank you! Your review was posted");
+    toast("Review posted!");
   } catch (err) {
-    console.warn("Review not saved:", err);
-    toast("Could not post your review right now. Please try again.");
+    console.error("Failed to post review:", err);
+    toast("Could not post review");
   }
 });
 
