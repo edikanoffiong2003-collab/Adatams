@@ -9,6 +9,8 @@ const FLW_TOKEN_URL =
   "https://idp.flutterwave.com/realms/flutterwave/protocol/openid-connect/token";
 const FLW_API_BASE =
   process.env.FLW_API_BASE || "https://f4bapi.flutterwave.com";
+const FLW_PAYMENT_LINK_PATH =
+  process.env.FLW_PAYMENT_LINK_PATH || "/v4/payments";
 
 let cachedToken = null;
 let tokenExpiresAt = 0;
@@ -52,6 +54,67 @@ export async function getFlutterwaveAccessToken() {
   cachedToken = data.access_token;
   tokenExpiresAt = now + Number(data.expires_in || 600) * 1000;
   return cachedToken;
+}
+
+export async function createFlutterwavePaymentLink({
+  orderId,
+  txRef,
+  amount,
+  currency = "NGN",
+  customer,
+  meta = {},
+  redirectUrl,
+}) {
+  const token = await getFlutterwaveAccessToken();
+  const normalizedPath = FLW_PAYMENT_LINK_PATH.startsWith("/")
+    ? FLW_PAYMENT_LINK_PATH
+    : `/${FLW_PAYMENT_LINK_PATH}`;
+  const url = `${FLW_API_BASE}${normalizedPath}`;
+
+  const payload = {
+    tx_ref: txRef,
+    amount: Number(amount),
+    currency,
+    redirect_url: redirectUrl,
+    customer: {
+      email: customer?.email,
+      name: customer?.name || "",
+      phone_number: customer?.phone_number || customer?.phone || "",
+    },
+    customizations: {
+      title: "Adetams Pastries",
+      description: `Order ${orderId}`,
+    },
+    meta: {
+      ...meta,
+      orderId,
+    },
+  };
+
+  const res = await fetch(url, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify(payload),
+  });
+
+  const rawText = await res.text().catch(() => "");
+  let data = {};
+  try {
+    data = rawText ? JSON.parse(rawText) : {};
+  } catch {
+    data = { raw: rawText };
+  }
+
+  if (!res.ok) {
+    throw new Error(
+      `Flutterwave create payment HTTP ${res.status}: ${data?.message || rawText || "Unknown error"}`
+    );
+  }
+
+  return data;
 }
 
 export function verifyWebhookSignature(req) {
