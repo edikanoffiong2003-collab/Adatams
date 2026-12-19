@@ -3,6 +3,7 @@ import express from "express";
 import cors from "cors";
 import admin from "firebase-admin";
 import {
+  createFlutterwavePaymentLink,
   fetchFlutterwaveTransaction,
   verifyWebhookSignature
 } from "./services/flutterwave.js";
@@ -50,6 +51,57 @@ app.use(
 
 app.get("/health", (_req, res) => {
   res.status(200).json({ ok: true, service: "adatams-backend" });
+});
+
+app.post("/api/create-payment", async (req, res) => {
+  try {
+    const {
+      orderId,
+      txRef,
+      amount,
+      currency = "NGN",
+      customer,
+      meta = {},
+      redirectUrl
+    } = req.body || {};
+
+    if (!orderId || !txRef || !amount || !customer?.email) {
+      return res.status(400).json({ error: "Missing required payment fields" });
+    }
+
+    const numericAmount = Number(amount);
+    if (!Number.isFinite(numericAmount) || numericAmount <= 0) {
+      return res.status(400).json({ error: "Invalid payment amount" });
+    }
+
+    const payload = await createFlutterwavePaymentLink({
+      orderId,
+      txRef,
+      amount: numericAmount,
+      currency,
+      customer,
+      meta,
+      redirectUrl:
+        redirectUrl || "https://edikanoffiong2003-collab.github.io/Adetams/"
+    });
+
+    const checkoutUrl =
+      payload?.data?.link ||
+      payload?.data?.checkout_url ||
+      payload?.link ||
+      payload?.checkout_url;
+
+    if (!checkoutUrl) {
+      return res
+        .status(502)
+        .json({ error: "No checkout URL returned by Flutterwave V4" });
+    }
+
+    return res.json({ checkoutUrl });
+  } catch (err) {
+    console.error("create-payment error:", err);
+    return res.status(500).json({ error: "Failed to initialize V4 payment" });
+  }
 });
 
 async function markOrderPaid({ orderId, txRef, transactionId, amountPaid }) {
