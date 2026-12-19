@@ -7,11 +7,24 @@ import {
   verifyWebhookSignature
 } from "./services/flutterwave.js";
 
-if (!admin.apps.length) {
+function initFirebaseAdmin() {
+  if (admin.apps.length) return;
+
+  const rawJson = process.env.FIREBASE_SERVICE_ACCOUNT_JSON;
+  if (rawJson) {
+    const serviceAccount = JSON.parse(rawJson);
+    admin.initializeApp({
+      credential: admin.credential.cert(serviceAccount)
+    });
+    return;
+  }
+
   admin.initializeApp({
     credential: admin.credential.applicationDefault()
   });
 }
+
+initFirebaseAdmin();
 
 const db = admin.firestore();
 const app = express();
@@ -26,7 +39,18 @@ app.use(
     ]
   })
 );
-app.use(express.json());
+
+app.use(
+  express.json({
+    verify: (req, _res, buf) => {
+      req.rawBody = buf;
+    }
+  })
+);
+
+app.get("/health", (_req, res) => {
+  res.status(200).json({ ok: true, service: "adatams-backend" });
+});
 
 async function markOrderPaid({ orderId, txRef, transactionId, amountPaid }) {
   const orderRef = db.collection("orders").doc(orderId);

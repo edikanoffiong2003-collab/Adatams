@@ -1,32 +1,99 @@
 import crypto from "crypto";
 
-const FLW_SECRET_KEY = process.env.FLW_SECRET_KEY;
+const FLW_CLIENT_ID = process.env.FLW_CLIENT_ID;
+const FLW_CLIENT_SECRET = process.env.FLW_CLIENT_SECRET;
 const FLW_WEBHOOK_HASH = process.env.FLW_WEBHOOK_HASH;
+
+const FLW_TOKEN_URL =
+  process.env.FLW_TOKEN_URL ||
+  "https://idp.flutterwave.com/realms/flutterwave/protocol/openid-connect/token";
+const FLW_API_BASE =
+  process.env.FLW_API_BASE || "https://f4bapi.flutterwave.com";
+
+let cachedToken = null;
+let tokenExpiresAt = 0;
+
+export async function getFlutterwaveAccessToken() {
+  if (!FLW_CLIENT_ID || !FLW_CLIENT_SECRET) {
+    throw new Error("Missing FLW_CLIENT_ID or FLW_CLIENT_SECRET on server");
+  }
+
+  const now = Date.now();
+  if (cachedToken && now < tokenExpiresAt - 60_000) {
+    return cachedToken;
+  }
+
+  const body = new URLSearchParams({
+    grant_type: "client_credentials",
+    client_id: FLW_CLIENT_ID,
+    client_secret: FLW_CLIENT_SECRET,
+  });
+
+  const res = await fetch(FLW_TOKEN_URL, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body,
+  });
+
+  if (!res.ok) {
+    const details = await res.text().catch(() => "");
+    throw new Error(
+      `Flutterwave OAuth token HTTP ${res.status}${details ? `: ${details}` : ""}`
+    );
+  }
+
+  const data = await res.json();
+  if (!data.access_token) {
+    throw new Error("Flutterwave OAuth response missing access_token");
+  }
+
+  cachedToken = data.access_token;
+  tokenExpiresAt = now + Number(data.expires_in || 600) * 1000;
+  return cachedToken;
+}
 
 export function verifyWebhookSignature(req) {
   if (!FLW_WEBHOOK_HASH) return false;
-  const signature = req.headers["veriff-hash"] || req.headers["verif-hash"];
+
+  const rawBody = req.rawBody;
+  if (!rawBody) return false;
+
+  const signature =
+    req.headers["flutterwave-signature"] ||
+    req.headers["veriff-hash"] ||
+    req.headers["verif-hash"];
   if (!signature) return false;
 
-  const a = Buffer.from(String(signature));
-  const b = Buffer.from(String(FLW_WEBHOOK_HASH));
+  const expectedBase64 = crypto
+    .createHmac("sha256", FLW_WEBHOOK_HASH)
+    .update(rawBody)
+    .digest("base64");
+
+  const a = Buffer.from(String(signature).trim());
+  const b = Buffer.from(expectedBase64);
   if (a.length !== b.length) return false;
   return crypto.timingSafeEqual(a, b);
 }
 
 export async function fetchFlutterwaveTransaction(transactionId) {
-  if (!FLW_SECRET_KEY) {
-    throw new Error("Missing FLW_SECRET_KEY on server");
-  }
-  const url = `https://api.flutterwave.com/v3/transactions/${encodeURIComponent(transactionId)}/verify`;
+  const token = await getFlutterwaveAccessToken();
+  const url = `${FLW_API_BASE}/v4/transactions/${encodeURIComponent(transactionId)}`;
+
   const res = await fetch(url, {
     headers: {
-      Authorization: `Bearer ${FLW_SECRET_KEY}`,
-      "Content-Type": "application/json"
-    }
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
   });
+
   if (!res.ok) {
-    throw new Error(`Flutterwave verify HTTP ${res.status}`);
+    const details = await res.text().catch(() => "");
+    throw new Error(
+      `Flutterwave verify HTTP ${res.status}${details ? `: ${details}` : ""}`
+    );
   }
+
   return res.json();
 }

@@ -19,7 +19,7 @@ try {
 }
 
 const WA_NUMBER = "2349114662901";
-const FLW_PUBLIC_KEY = "FLWPUBK_TEST-6948dbf4945dfa36c33b79ba00d9c74b-X";
+const FLW_PUBLIC_KEY = "6e1747ca-8658-4bc2-bb56-1cae6d8fb386";
 const DELIVERY_FEE = 1500;
 const PREP_MINUTES = 45;
 const SHAWARMA_START_HOUR = 15; // 3:00 PM
@@ -1131,7 +1131,8 @@ reviewForm?.addEventListener("submit", async (e) => {
 watchReviews(renderLiveReviews);
 
 
-const PAYMENT_API_BASE = "https://YOUR-BACKEND-URL-HERE"; 
+const PAYMENT_API_BASE = "https://adatams-production.up.railway.app";
+ 
 
 function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transactionId = "", paymentStatus = "PENDING_VERIFICATION", readyAtOverride = null) {
   const cust = getCustomerForm();
