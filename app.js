@@ -539,113 +539,6 @@ function validateCheckout(ids, grandTotal) {
   return true;
 }
 
-function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transactionId) {
-  const cust = getCustomerForm();
-  const now = Date.now();
-  const readyAt = now + PREP_MINUTES * 60 * 1000;
-  const orderId = "ADT-" + String(now).slice(-6) + "-" + Math.floor(Math.random() * 90 + 10);
-
-  const items = ids.map((id) => {
-    const m = byId(id);
-    return {
-      id: m.id,
-      name: m.name,
-      qty: cart[id],
-      price: m.price
-    };
-  });
-
-  const record = {
-    orderId,
-    txRef,
-    transactionId: transactionId || "",
-    customer: cust,
-    fulfillment,
-    deliveryFee: delFee,
-    subtotal,
-    total: grandTotal,
-    items,
-    paymentStatus: "PAID",
-    fulfillmentStatus: "PREPARING", // "PREPARING" | "READY" | "DISPATCHED" | "COMPLETED"
-    createdAt: now,
-    readyAt
-  };
-
-  trackedOrders = [record, ...trackedOrders.filter((o) => o.orderId !== orderId)].slice(0, MAX_TRACKED_ORDERS);
-  selectedOrderId = record.orderId;
-
-  try {
-    saveTrackedOrders();
-    const history = JSON.parse(localStorage.getItem("adetams-orders-log") || "[]");
-    history.unshift(record);
-    localStorage.setItem("adetams-orders-log", JSON.stringify(history.slice(0, 50)));
-  } catch (e) {}
-
-  saveOrderToCloud(record).catch(() => {});
-  attachOrderListener(record.orderId);
-
-  cart = {};
-  saveCart();
-  renderCart();
-  renderMenu();
-  updateTrackerNavVisibility();
-  return record;
-}
-
-function payWithFlutterwave() {
-  const ids = getCartIds();
-  const subtotal = getSubtotal(ids);
-  const delFee = getDeliveryFee(ids);
-  const grandTotal = subtotal + delFee;
-
-  if (!validateCheckout(ids, grandTotal)) return;
-
-  if (typeof window.FlutterwaveCheckout !== "function") {
-    toast("Flutterwave SDK failed to load. Check internet connection.");
-    return;
-  }
-
-  const cust = getCustomerForm();
-  const txRef = "ADETAMS_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
-
-  window.FlutterwaveCheckout({
-    public_key: FLW_PUBLIC_KEY,
-    tx_ref: txRef,
-    amount: grandTotal,
-    currency: "NGN",
-    payment_options: "card,mobilemoneynigeria,ussd,banktransfer",
-    customer: {
-      email: cust.email,
-      phone_number: cust.phone,
-      name: cust.name
-    },
-    meta: {
-      fulfillment,
-      address: fulfillment === "delivery" ? cust.address : "Pickup at Alakahia",
-      prep_minutes: PREP_MINUTES,
-      items_summary: ids.map((id) => `${cart[id]}x ${byId(id).name}`).join(", ")
-    },
-    customizations: {
-      title: "Adetams Pastries",
-      description: `${fulfillment === "delivery" ? "Delivery" : "Pickup"} order (${PREP_MINUTES}m prep)`,
-      logo: "https://checkout.flutterwave.com/assets/img/rave-logo.png"
-    },
-    callback: function (response) {
-      if (response && (response.status === "successful" || response.status === "completed")) {
-        const order = createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, response.transaction_id);
-        openCart(false);
-        openTracker(true);
-        toast(`Payment confirmed! Order ${order.orderId}`);
-      } else {
-        toast("Payment was not completed");
-      }
-    },
-    onclose: function () {
-      toast("Checkout closed");
-    }
-  });
-}
-
 function updateTrackerNavVisibility() {
   const btn = $("#navTrackBtn");
   if (!btn) return;
@@ -751,6 +644,13 @@ function renderTrackerContent() {
     const badgeEl = $("#trkStatusBadge");
     const labelEl = $("#trkTimerLabel");
     const delivery = order.fulfillment === "delivery";
+
+    if (order.paymentStatus !== "PAID") {
+      if (timerEl) timerEl.textContent = "--:--";
+      if (labelEl) labelEl.textContent = "Awaiting Payment Verification";
+      if (badgeEl) badgeEl.textContent = "Pending verification (timer starts after confirmation)";
+      return;
+    }
 
     if (order.fulfillmentStatus === "COMPLETED") {
       if (timerEl) timerEl.textContent = "00:00";
@@ -1134,10 +1034,10 @@ watchReviews(renderLiveReviews);
 const PAYMENT_API_BASE = "https://adatams-production.up.railway.app";
  
 
-function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transactionId = "", paymentStatus = "PENDING_VERIFICATION", readyAtOverride = null) {
+function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transactionId = "", paymentStatus = "PENDING_VERIFICATION", readyAtOverride = null, orderIdIn = "") {
   const cust = getCustomerForm();
   const now = Date.now();
-  const orderId = "ADT-" + String(now).slice(-6) + "-" + Math.floor(Math.random() * 90 + 10);
+  const orderId = orderIdIn || ("ADT-" + String(now).slice(-6) + "-" + Math.floor(Math.random() * 90 + 10));
 
   const items = ids.map((id) => {
     const m = byId(id);
@@ -1236,11 +1136,7 @@ function payWithFlutterwave() {
       }
 
       // Save pending order first (never mark PAID from browser alone)
-      const pending = createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, txId, "PENDING_VERIFICATION", null);
-      pending.orderId = orderId;
-      trackedOrders = trackedOrders.map((o) => (o.orderId === pending.orderId ? pending : o));
-      selectedOrderId = orderId;
-      saveTrackedOrders();
+      createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, txId, "PENDING_VERIFICATION", null, orderId);
       openCart(false);
       openTracker(true);
       toast("Verifying payment with server...");
@@ -1263,18 +1159,3 @@ function payWithFlutterwave() {
     }
   });
 }
-
-const _origRenderTrackerContent = renderTrackerContent;
-renderTrackerContent = function () {
-  _origRenderTrackerContent();
-  const order = getSelectedOrder();
-  if (!order) return;
-  const timerEl = $("#trkCountdown");
-  const badgeEl = $("#trkStatusBadge");
-  const labelEl = $("#trkTimerLabel");
-  if (order.paymentStatus !== "PAID") {
-    if (timerEl) timerEl.textContent = "--:--";
-    if (labelEl) labelEl.textContent = "Awaiting Payment Verification";
-    if (badgeEl) badgeEl.textContent = "Pending verification (timer starts after confirmation)";
-  }
-};
