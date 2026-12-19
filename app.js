@@ -19,7 +19,7 @@ try {
 }
 
 const WA_NUMBER = "2349114662901";
-const FLW_PUBLIC_KEY = "6e1747ca-8658-4bc2-bb56-1cae6d8fb386";
+const FLW_PUBLIC_KEY = "FLWPUBK-5b91a9f1667edec175b70558531afd65-X";
 const DELIVERY_FEE = 1500;
 const PREP_MINUTES = 45;
 const SHAWARMA_START_HOUR = 15; // 3:00 PM
@@ -1122,7 +1122,7 @@ async function payWithFlutterwave() {
       await createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, "", "PENDING_VERIFICATION");
     }
 
-    localStorage.setItem("adetams_active_order", JSON.stringify({
+    const activeOrder = {
       orderId,
       txRef,
       total: grandTotal,
@@ -1132,7 +1132,12 @@ async function payWithFlutterwave() {
       customer: cust,
       createdAt: now,
       paymentStatus: "PENDING_VERIFICATION"
-    }));
+    };
+    localStorage.setItem("adetams_active_order", JSON.stringify(activeOrder));
+
+    const redirectUrl = new URL(window.location.origin + window.location.pathname);
+    redirectUrl.searchParams.set("order_id", orderId);
+    redirectUrl.searchParams.set("tx_ref", txRef);
 
     const res = await fetch(`${PAYMENT_API_BASE}/api/create-payment`, {
       method: "POST",
@@ -1154,17 +1159,18 @@ async function payWithFlutterwave() {
           prep_minutes: PREP_MINUTES,
           items_summary: items.map((i) => `${i.qty}x ${i.name}`).join(", ")
         },
-        redirectUrl: window.location.origin + window.location.pathname
+        redirectUrl: redirectUrl.toString()
       })
     });
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok || !data.checkoutUrl) {
-      throw new Error(data.error || "Unable to initialize V4 payment.");
+      throw new Error(data.error || "Unable to initialize payment.");
     }
 
     window.location.href = data.checkoutUrl;
   } catch (err) {
+    console.error("Flutterwave checkout error:", err);
     toast(err.message || "Payment initialization failed.");
     if (payBtn) {
       payBtn.disabled = false;

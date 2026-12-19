@@ -31,15 +31,26 @@ const db = admin.firestore();
 const app = express();
 const PREP_MINUTES = 45;
 
-app.use(
-  cors({
-    origin: [
-      "https://edikanoffiong2003-collab.github.io",
-      "http://127.0.0.1:5500",
-      "http://localhost:5500"
-    ]
-  })
-);
+const allowedOrigins = new Set([
+  "https://edikanoffiong2003-collab.github.io",
+  "http://127.0.0.1:5500",
+  "http://localhost:5500"
+]);
+
+const corsOptions = {
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.has(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
+  },
+  methods: ["GET", "POST", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+  optionsSuccessStatus: 204
+};
+
+app.use(cors(corsOptions));
+app.options(/.*/, cors(corsOptions));
 
 app.use(
   express.json({
@@ -94,13 +105,15 @@ app.post("/api/create-payment", async (req, res) => {
     if (!checkoutUrl) {
       return res
         .status(502)
-        .json({ error: "No checkout URL returned by Flutterwave V4" });
+        .json({ error: "No checkout URL returned by Flutterwave" });
     }
 
     return res.json({ checkoutUrl });
   } catch (err) {
     console.error("create-payment error:", err);
-    return res.status(500).json({ error: "Failed to initialize V4 payment" });
+    return res
+      .status(500)
+      .json({ error: err.message || "Failed to initialize payment" });
   }
 });
 
