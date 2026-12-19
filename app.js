@@ -1094,68 +1094,81 @@ async function verifyOrderWithBackend(orderId, txRef, transactionId) {
   return data;
 }
 
-function payWithFlutterwave() {
-  const ids = getCartIds();
+async function payWithFlutterwave() {
+  const ids = typeof getCartIds === "function" ? getCartIds() : Object.keys(cart);
   const subtotal = getSubtotal(ids);
   const delFee = getDeliveryFee(ids);
   const grandTotal = subtotal + delFee;
   if (!validateCheckout(ids, grandTotal)) return;
-  if (typeof window.FlutterwaveCheckout !== "function") {
-    toast("Flutterwave SDK failed to load. Check internet connection.");
-    return;
-  }
 
   const cust = getCustomerForm();
-  const orderId = "ADT-" + String(Date.now()).slice(-6) + "-" + Math.floor(Math.random() * 90 + 10);
-  const txRef = "ADETAMS_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+  const now = Date.now();
+  const orderId = "ADT-" + String(now).slice(-6) + "-" + Math.floor(Math.random() * 90 + 10);
+  const txRef = "ADETAMS_" + now + "_" + Math.floor(Math.random() * 900 + 100);
 
-  window.FlutterwaveCheckout({
-    public_key: FLW_PUBLIC_KEY,
-    tx_ref: txRef,
-    amount: grandTotal,
-    currency: "NGN",
-    payment_options: "card,mobilemoneynigeria,ussd,banktransfer",
-    customer: { email: cust.email, phone_number: cust.phone, name: cust.name },
-    meta: {
+  const payBtn = document.getElementById("payFlw");
+  if (payBtn) {
+    payBtn.disabled = true;
+    payBtn.textContent = "Redirecting to Flutterwave...";
+  }
+
+  try {
+    const items = ids.map((id) => {
+      const m = byId(id);
+      return { id: m.id, name: m.name, qty: cart[id], price: m.price };
+    });
+
+    if (typeof createOrderRecord === "function") {
+      await createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, "", "PENDING_VERIFICATION");
+    }
+
+    localStorage.setItem("adetams_active_order", JSON.stringify({
       orderId,
+      txRef,
+      total: grandTotal,
       fulfillment,
       address: fulfillment === "delivery" ? cust.address : "Pickup at Alakahia",
-      prep_minutes: PREP_MINUTES,
-      items_summary: ids.map((id) => `${cart[id]}x ${byId(id).name}`).join(", ")
-    },
-    customizations: {
-      title: "Adetams Pastries",
-      description: `${fulfillment === "delivery" ? "Delivery" : "Pickup"} order (${PREP_MINUTES}m prep)`,
-      logo: "https://checkout.flutterwave.com/assets/img/rave-logo.png"
-    },
-    callback: async function (response) {
-      const txId = response?.transaction_id;
-      if (!response || !txId) {
-        toast("No transaction ID returned. Awaiting webhook confirmation.");
-        return;
-      }
+      items,
+      customer: cust,
+      createdAt: now,
+      paymentStatus: "PENDING_VERIFICATION"
+    }));
 
-      // Save pending order first (never mark PAID from browser alone)
-      createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, txId, "PENDING_VERIFICATION", null, orderId);
-      openCart(false);
-      openTracker(true);
-      toast("Verifying payment with server...");
+    const res = await fetch(`${PAYMENT_API_BASE}/api/create-payment`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        orderId,
+        txRef,
+        amount: grandTotal,
+        currency: "NGN",
+        customer: {
+          email: cust.email,
+          name: cust.name,
+          phone_number: cust.phone
+        },
+        meta: {
+          orderId,
+          fulfillment,
+          address: fulfillment === "delivery" ? cust.address : "Pickup at Alakahia",
+          prep_minutes: PREP_MINUTES,
+          items_summary: items.map((i) => `${i.qty}x ${i.name}`).join(", ")
+        },
+        redirectUrl: window.location.origin + window.location.pathname
+      })
+    });
 
-      try {
-        const verified = await verifyOrderWithBackend(orderId, txRef, txId);
-        trackedOrders = trackedOrders.map((o) =>
-          o.orderId === orderId ? { ...o, paymentStatus: "PAID", readyAt: verified.readyAt || (Date.now() + PREP_MINUTES * 60 * 1000) } : o
-        );
-        saveTrackedOrders();
-        renderTrackerContent();
-        toast(`Payment verified! Order ${orderId}`);
-      } catch (err) {
-        console.warn("Verification pending:", err);
-        toast("Pending verification — webhook will update status");
-      }
-    },
-    onclose: function () {
-      toast("Checkout closed");
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.checkoutUrl) {
+      throw new Error(data.error || "Unable to initialize V4 payment.");
     }
-  });
+
+    window.location.href = data.checkoutUrl;
+  } catch (err) {
+    toast(err.message || "Payment initialization failed.");
+    if (payBtn) {
+      payBtn.disabled = false;
+      payBtn.textContent = "Pay Now with Flutterwave";
+    }
+  }
 }
