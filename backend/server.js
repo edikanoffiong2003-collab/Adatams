@@ -32,6 +32,8 @@ const app = express();
 const PREP_MINUTES = 45;
 
 const allowedOrigins = new Set([
+  "https://adatams.store",
+  "https://www.adatams.store",
   "https://edikanoffiong2003-collab.github.io",
   "http://127.0.0.1:5500",
   "http://localhost:5500"
@@ -92,8 +94,7 @@ app.post("/api/create-payment", async (req, res) => {
       currency,
       customer,
       meta,
-      redirectUrl:
-        redirectUrl || "https://edikanoffiong2003-collab.github.io/Adetams/"
+      redirectUrl: redirectUrl || "https://adatams.store/"
     });
 
     const checkoutUrl =
