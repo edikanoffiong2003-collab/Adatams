@@ -5,6 +5,7 @@ import admin from "firebase-admin";
 import {
   createFlutterwavePaymentLink,
   fetchFlutterwaveTransaction,
+  fetchFlutterwaveTransactionByRef,
   verifyWebhookSignature
 } from "./services/flutterwave.js";
 
@@ -93,7 +94,7 @@ app.post("/api/create-payment", async (req, res) => {
       amount: numericAmount,
       currency,
       customer,
-      meta,
+      meta: { ...meta, orderId },
       redirectUrl: redirectUrl || "https://adatams.store/"
     });
 
@@ -118,8 +119,30 @@ app.post("/api/create-payment", async (req, res) => {
   }
 });
 
+async function resolveOrderDocRef({ orderId, txRef }) {
+  if (orderId) {
+    const directRef = db.collection("orders").doc(orderId);
+    const directSnap = await directRef.get();
+    if (directSnap.exists) return directRef;
+  }
+
+  if (txRef) {
+    const byTxRef = await db
+      .collection("orders")
+      .where("txRef", "==", txRef)
+      .limit(1)
+      .get();
+    if (!byTxRef.empty) return byTxRef.docs[0].ref;
+  }
+
+  return null;
+}
+
 async function markOrderPaid({ orderId, txRef, transactionId, amountPaid }) {
-  const orderRef = db.collection("orders").doc(orderId);
+  const orderRef = await resolveOrderDocRef({ orderId, txRef });
+  if (!orderRef) {
+    return { ok: false, status: 404, error: "Order not found" };
+  }
 
   return db.runTransaction(async (tx) => {
     const snap = await tx.get(orderRef);
@@ -127,6 +150,7 @@ async function markOrderPaid({ orderId, txRef, transactionId, amountPaid }) {
       return { ok: false, status: 404, error: "Order not found" };
     }
     const order = snap.data();
+    const resolvedOrderId = order.orderId || snap.id;
     const expectedTotal = Number(order.total || 0);
 
     if (Number(amountPaid) < expectedTotal) {
@@ -137,7 +161,13 @@ async function markOrderPaid({ orderId, txRef, transactionId, amountPaid }) {
     }
 
     if (order.paymentStatus === "PAID") {
-      return { ok: true, alreadyPaid: true, orderId, readyAt: order.readyAt };
+      return {
+        ok: true,
+        alreadyPaid: true,
+        paymentStatus: "PAID",
+        orderId: resolvedOrderId,
+        readyAt: order.readyAt
+      };
     }
 
     const now = Date.now();
@@ -152,42 +182,71 @@ async function markOrderPaid({ orderId, txRef, transactionId, amountPaid }) {
       readyAt
     });
 
-    return { ok: true, alreadyPaid: false, orderId, readyAt };
+    return {
+      ok: true,
+      alreadyPaid: false,
+      paymentStatus: "PAID",
+      orderId: resolvedOrderId,
+      readyAt
+    };
   });
+}
+
+function pickVerifiedTxData(payload) {
+  if (Array.isArray(payload?.data)) {
+    return (
+      payload.data.find((entry) => entry?.status === "successful") ||
+      payload.data[0] ||
+      null
+    );
+  }
+  return payload?.data || null;
 }
 
 app.post("/api/verify-order", async (req, res) => {
   try {
     const { orderId, txRef, transactionId } = req.body || {};
-    if (!orderId || !transactionId) {
-      return res.status(400).json({ error: "orderId and transactionId are required" });
+    if (!orderId && !txRef) {
+      return res.status(400).json({ error: "orderId or txRef is required" });
     }
 
-    const payload = await fetchFlutterwaveTransaction(transactionId);
-    const data = payload?.data;
+    let payload;
+    if (transactionId) {
+      payload = await fetchFlutterwaveTransaction(transactionId);
+    } else {
+      payload = await fetchFlutterwaveTransactionByRef(txRef);
+    }
+
+    const data = pickVerifiedTxData(payload);
 
     if (
       payload?.status !== "success" ||
       data?.status !== "successful" ||
       data?.currency !== "NGN" ||
-      (txRef && data?.tx_ref !== txRef)
+      (txRef && data?.tx_ref && data.tx_ref !== txRef)
     ) {
       return res.status(400).json({ error: "Transaction not verified as successful" });
     }
 
+    const resolvedOrderId = orderId || data?.meta?.orderId || "";
     const result = await markOrderPaid({
-      orderId,
+      orderId: resolvedOrderId,
       txRef: data.tx_ref,
       transactionId: data.id,
       amountPaid: data.amount
     });
 
     if (!result.ok) {
+      console.warn("verify-order markOrderPaid failed:", result.error, {
+        orderId: resolvedOrderId,
+        txRef: data.tx_ref
+      });
       return res.status(result.status).json({ error: result.error });
     }
 
     return res.json({
       verified: true,
+      paymentStatus: result.paymentStatus,
       orderId: result.orderId,
       readyAt: result.readyAt
     });
@@ -200,28 +259,63 @@ app.post("/api/verify-order", async (req, res) => {
 app.post("/api/webhooks/flutterwave", async (req, res) => {
   try {
     if (!verifyWebhookSignature(req)) {
+      console.warn("Flutterwave webhook rejected: invalid signature");
       return res.status(401).json({ error: "Invalid webhook signature" });
     }
 
     const event = req.body || {};
-    const data = event.data || {};
-    if (event.event !== "charge.completed" || data.status !== "successful") {
+    const eventData = event.data || {};
+    if (event.event !== "charge.completed" || eventData.status !== "successful") {
+      console.log("Webhook ignored:", event.event, eventData.status);
       return res.status(200).json({ ignored: true });
     }
 
-    const orderId = data.meta?.orderId || data.tx_ref;
-    if (!orderId || !data.id) {
+    if (!eventData.id) {
+      console.warn("Webhook missing transaction id:", eventData.tx_ref);
       return res.status(200).json({ ignored: true });
     }
 
-    await markOrderPaid({
+    // Re-verify directly with Flutterwave before marking the order PAID
+    const verifiedPayload = await fetchFlutterwaveTransaction(eventData.id);
+    const verifiedData = pickVerifiedTxData(verifiedPayload);
+
+    if (
+      verifiedPayload?.status !== "success" ||
+      verifiedData?.status !== "successful" ||
+      verifiedData?.currency !== "NGN"
+    ) {
+      console.warn("Webhook re-verification not successful:", eventData.id, verifiedData?.status);
+      return res.status(200).json({ ignored: true, reason: "unverified" });
+    }
+
+    const orderId = verifiedData.meta?.orderId || eventData.meta?.orderId || "";
+    const txRef = verifiedData.tx_ref || eventData.tx_ref || "";
+    if (!orderId && !txRef) {
+      console.warn("Webhook missing orderId and txRef:", verifiedData.id);
+      return res.status(200).json({ ignored: true });
+    }
+
+    const result = await markOrderPaid({
       orderId,
-      txRef: data.tx_ref,
-      transactionId: data.id,
-      amountPaid: data.amount
+      txRef,
+      transactionId: verifiedData.id,
+      amountPaid: verifiedData.amount
     });
 
-    return res.status(200).json({ received: true });
+    if (!result.ok) {
+      console.error("Webhook markOrderPaid failed:", result.error, { orderId, txRef });
+      return res.status(result.status).json({ error: result.error });
+    }
+
+    console.log("Webhook marked order PAID:", result.orderId, {
+      alreadyPaid: result.alreadyPaid,
+      transactionId: verifiedData.id
+    });
+    return res.status(200).json({
+      received: true,
+      orderId: result.orderId,
+      alreadyPaid: result.alreadyPaid
+    });
   } catch (err) {
     console.error("webhook error:", err);
     return res.status(500).json({ error: "Webhook processing failed" });

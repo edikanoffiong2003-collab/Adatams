@@ -1,7 +1,7 @@
 import crypto from "crypto";
 
-const FLW_SECRET_KEY = process.env.FLW_SECRET_KEY;
-const FLW_WEBHOOK_HASH = process.env.FLW_WEBHOOK_HASH;
+const FLW_SECRET_KEY = process.env.FLW_SECRET_KEY?.trim();
+const FLW_WEBHOOK_HASH = process.env.FLW_WEBHOOK_HASH?.trim();
 const FLW_V3_BASE = "https://api.flutterwave.com/v3";
 
 export async function createFlutterwavePaymentLink({
@@ -71,6 +71,29 @@ export async function fetchFlutterwaveTransaction(transactionId) {
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data?.message || `Flutterwave verify HTTP ${res.status}`);
+  }
+
+  return data;
+}
+
+export async function fetchFlutterwaveTransactionByRef(txRef) {
+  if (!FLW_SECRET_KEY) {
+    throw new Error("Missing FLW_SECRET_KEY on server");
+  }
+
+  const res = await fetch(
+    `${FLW_V3_BASE}/transactions/verify_by_reference?tx_ref=${encodeURIComponent(txRef)}`,
+    {
+      headers: {
+        Authorization: `Bearer ${FLW_SECRET_KEY}`,
+        "Content-Type": "application/json"
+      }
+    }
+  );
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data?.message || `Flutterwave verify_by_reference HTTP ${res.status}`);
   }
 
   return data;

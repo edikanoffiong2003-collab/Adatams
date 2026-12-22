@@ -1032,9 +1032,9 @@ watchReviews(renderLiveReviews);
 
 
 const PAYMENT_API_BASE = "https://adatams-production.up.railway.app";
- 
+let hasVerifiedFlutterwaveReturn = false;
 
-function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transactionId = "", paymentStatus = "PENDING_VERIFICATION", readyAtOverride = null, orderIdIn = "") {
+async function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transactionId = "", paymentStatus = "PENDING_VERIFICATION", readyAtOverride = null, orderIdIn = "") {
   const cust = getCustomerForm();
   const now = Date.now();
   const orderId = orderIdIn || ("ADT-" + String(now).slice(-6) + "-" + Math.floor(Math.random() * 90 + 10));
@@ -1070,7 +1070,7 @@ function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, transaction
     localStorage.setItem("adetams-orders-log", JSON.stringify(history.slice(0, 50)));
   } catch (e) {}
 
-  saveOrderToCloud(record).catch(() => {});
+  await saveOrderToCloud(record);
   attachOrderListener(record.orderId);
 
   cart = {};
@@ -1093,6 +1093,96 @@ async function verifyOrderWithBackend(orderId, txRef, transactionId) {
   }
   return data;
 }
+
+async function verifyTrackedOrder(orderId) {
+  const existing = trackedOrders.find((o) => o.orderId === orderId);
+  if (!existing) return null;
+  const result = await verifyOrderWithBackend(
+    existing.orderId,
+    existing.txRef,
+    existing.transactionId || ""
+  );
+  const resolvedOrderId = result.orderId || existing.orderId;
+  trackedOrders = trackedOrders.map((o) =>
+    o.orderId === resolvedOrderId
+      ? {
+          ...o,
+          paymentStatus: "PAID",
+          paidAt: o.paidAt || Date.now(),
+          readyAt: typeof result.readyAt === "number" ? result.readyAt : o.readyAt
+        }
+      : o
+  );
+  saveTrackedOrders();
+  attachOrderListener(resolvedOrderId);
+  renderTrackerContent();
+  return result;
+}
+
+async function verifyReturnFromFlutterwave() {
+  if (hasVerifiedFlutterwaveReturn) return;
+  hasVerifiedFlutterwaveReturn = true;
+
+  const params = new URLSearchParams(window.location.search);
+  const status = (params.get("status") || "").toLowerCase();
+  const txRef = params.get("tx_ref") || "";
+  const transactionId = params.get("transaction_id") || "";
+  let orderId = params.get("order_id") || "";
+
+  if (!orderId && !txRef && !transactionId) return;
+
+  if (!orderId) {
+    try {
+      const active = JSON.parse(localStorage.getItem("adetams_active_order") || "null");
+      if (active && (!txRef || active.txRef === txRef)) {
+        orderId = active.orderId || "";
+      }
+    } catch (e) {}
+  }
+
+  try {
+    if (status === "cancelled" || status === "failed") {
+      toast("Payment was not completed.");
+      return;
+    }
+
+    const result = await verifyOrderWithBackend(orderId, txRef, transactionId);
+    const resolvedOrderId = result.orderId || orderId;
+    if (resolvedOrderId) {
+      selectedOrderId = resolvedOrderId;
+      trackedOrders = trackedOrders.map((o) =>
+        o.orderId === resolvedOrderId
+          ? {
+              ...o,
+              paymentStatus: "PAID",
+              transactionId: transactionId ? String(transactionId) : o.transactionId,
+              paidAt: o.paidAt || Date.now(),
+              readyAt: typeof result.readyAt === "number" ? result.readyAt : o.readyAt
+            }
+          : o
+      );
+      saveTrackedOrders();
+      attachOrderListener(resolvedOrderId);
+      renderTrackerContent();
+      openTracker(true);
+      toast("Payment verified! Order is now being prepared.");
+    }
+    localStorage.removeItem("adetams_active_order");
+  } catch (err) {
+    console.warn("Return verification pending/failed:", err);
+    if (orderId) {
+      selectedOrderId = orderId;
+      renderTrackerContent();
+      openTracker(true);
+    }
+    toast("Payment received—confirming status shortly.");
+  } finally {
+    const cleanUrl = window.location.origin + window.location.pathname;
+    window.history.replaceState({}, document.title, cleanUrl);
+  }
+}
+
+verifyReturnFromFlutterwave();
 
 async function payWithFlutterwave() {
   const ids = typeof getCartIds === "function" ? getCartIds() : Object.keys(cart);
@@ -1119,7 +1209,7 @@ async function payWithFlutterwave() {
     });
 
     if (typeof createOrderRecord === "function") {
-      await createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, "", "PENDING_VERIFICATION");
+      await createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, "", "PENDING_VERIFICATION", null, orderId);
     }
 
     const activeOrder = {
