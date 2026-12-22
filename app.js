@@ -34,10 +34,23 @@ const MENU = [
     img: "img/can-zobo.webp",
     kind: "cut",
     tag: "BESTSELLER",
-    price: 2500,
+    price: 2000,
     status: "available",
     desc: "Hibiscus, pineapple and ginger. 100% natural, served chilled. 500ml."
   },
+  {
+
+   id: "zobo  Spout pouch",
+    cat: "Beverages",
+    name: "Zobo spout pouch",
+    img: "img/pouch zobo.png",
+    kind: "cut",
+    tag: "",
+    price: 1000,
+    status: "available",
+    desc: "Hibiscus, pineapple and ginger. 100% natural, served chilled."
+  },
+  
   {
     id: "zobo750",
     cat: "Beverages",
@@ -49,6 +62,7 @@ const MENU = [
     status: "available",
     desc: "Hibiscus, pineapple and ginger. 100% natural, served chilled. Big 750ml."
   },
+  
   {
     id: "tigernut",
     cat: "Beverages",
@@ -58,7 +72,7 @@ const MENU = [
     tag: "POPULAR",
     price: 2500,
     status: "available",
-    desc: "Tigernut, ginger, coconut and dates. Shake well before drinking. 500ml."
+    desc: "Tigernut, ginger, coconut and dates. Shake well before drinking."
   },
   {
     id: "tigernut750",
@@ -71,6 +85,19 @@ const MENU = [
     status: "available",
     desc: "Tigernut, ginger, coconut and dates. Shake well before drinking. Big 750ml."
   },
+   
+  {
+    id: "tigernut spout pouch",
+    cat: "Beverages",
+    name: "Tigernut Drink spout pouch",
+    img: "img/pouch tightnut.png",
+    kind: "cut",
+    tag: "",
+    price: 1500,
+    status: "available",
+    desc: "Tigernut, ginger, coconut and dates. Shake well before drinking. Big 750ml."
+  },
+  
   {
     id: "smoothie",
     cat: "Beverages",
@@ -115,17 +142,20 @@ const MENU = [
     status: "available",
     desc: "Crispy golden coating, stretchy melted cheese, ketchup and mustard."
   },
-  {
-    id: "jollof",
+  
+     {
+    id: "stir-fry-spaghetti-noodles",
     cat: "Savory Meals",
-    name: "Jollof and Chicken",
-    img: "img/dish-jollof.webp",
+    name: "Stir-Fry Spaghetti and Noodles",
+    img: "img/stir-fry.jpg",
     kind: "round",
     tag: "",
-    price: 4500,
+    price: 2000,
     status: "available",
-    desc: "Smoky jollof rice with peas and carrots, topped with grilled chicken."
+    desc: "Savory stir-fry spaghetti and noodles tossed with peas, carrots, and seasoned proteins."
   },
+
+  
   {
     id: "shawarma",
     cat: "Savory Meals",
@@ -220,7 +250,7 @@ const CAT_IMG = {
   Beverages: "img/can-zobo.webp",
   Parfait: "img/parfait.webp",
   "Korean Hotdog": "img/dish-hotdog.webp",
-  "Savory Meals": "img/dish-jollof.webp",
+  "Savory Meals": "img/stir-fry.jpg",
   "Small Bites": "img/dish-fries.webp"
 };
 const CAT_CUT = { Beverages: 1, Parfait: 1, "Small Bites": 1 };
@@ -715,16 +745,17 @@ const SPOTLIGHT_SLIDES = [
     showSec: true
   },
   {
-    eyebrow: "Savory meals",
-    title: "Smoky Jollof Rice and Chicken.",
-    desc: "Rich, smoky party-style jollof rice paired with tender grilled chicken and fresh veggies—cooked fresh for a hearty meal.",
-    primaryTags: ["Smoky Jollof", "Grilled Chicken", "45-Min Prep"],
+        eyebrow: "Savory meals",
+    title: "Stir-Fry Spaghetti and Noodles.",
+    desc: "Savory stir-fry spaghetti and noodles tossed with seasoned proteins and fresh veggies—cooked fresh for a hearty meal.",
+    primaryTags: ["Stir-Fry Pasta", "Noodles", "45-Min Prep"],
     secondaryTags: ["Pickup or Delivery"],
     ctaText: "See savory meals",
     categoryJump: "Savory Meals",
-    mainImg: "img/dish-jollof.webp",
+    mainImg: "img/stir-fry.jpg",
     secImg: "",
     showSec: false
+
   },
   {
     eyebrow: "Street favourite",

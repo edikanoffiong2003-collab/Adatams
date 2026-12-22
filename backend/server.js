@@ -324,3 +324,24 @@ app.post("/api/webhooks/flutterwave", async (req, res) => {
 
 const port = process.env.PORT || 8080;
 app.listen(port, () => console.log(`Adetams payment backend listening on ${port}`));
+
+import { sendAdminOrderWhatsApp } from "./services/termii.js";
+
+// Inside markOrderPaid, right after db.runTransaction(...) returns `txResult`:
+if (txResult.ok && !txResult.alreadyPaid && !txResult.order.whatsappNotifiedAt) {
+  sendAdminOrderWhatsApp(txResult.order)
+    .then(() =>
+      orderRef.set(
+        {
+          whatsappNotifiedAt: Date.now(),
+          whatsappNotifyStatus: "SENT"
+        },
+        { merge: true }
+      )
+    )
+    .catch((err) => {
+      console.error("Termii WhatsApp alert failed:", err);
+      orderRef.set({ whatsappNotifyStatus: "FAILED" }, { merge: true }).catch(() => {});
+    });
+}
+
