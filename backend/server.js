@@ -8,6 +8,7 @@ import {
   fetchFlutterwaveTransactionByRef,
   verifyWebhookSignature
 } from "./services/flutterwave.js";
+import { sendAdminOrderWhatsApp } from "./services/termii.js";
 
 function initFirebaseAdmin() {
   if (admin.apps.length) return;
@@ -144,7 +145,7 @@ async function markOrderPaid({ orderId, txRef, transactionId, amountPaid }) {
     return { ok: false, status: 404, error: "Order not found" };
   }
 
-  return db.runTransaction(async (tx) => {
+  const txResult = await db.runTransaction(async (tx) => {
     const snap = await tx.get(orderRef);
     if (!snap.exists) {
       return { ok: false, status: 404, error: "Order not found" };
@@ -166,17 +167,27 @@ async function markOrderPaid({ orderId, txRef, transactionId, amountPaid }) {
         alreadyPaid: true,
         paymentStatus: "PAID",
         orderId: resolvedOrderId,
-        readyAt: order.readyAt
+        readyAt: order.readyAt,
+        order: { ...order, orderId: resolvedOrderId, paymentStatus: "PAID" }
       };
     }
 
     const now = Date.now();
     const readyAt = now + PREP_MINUTES * 60 * 1000;
-
-    tx.update(orderRef, {
+    const updatedOrder = {
+      ...order,
+      orderId: resolvedOrderId,
       paymentStatus: "PAID",
       fulfillmentStatus: order.fulfillmentStatus || "PREPARING",
       transactionId: String(transactionId),
+      paidAt: now,
+      readyAt
+    };
+
+    tx.update(orderRef, {
+      paymentStatus: "PAID",
+      fulfillmentStatus: updatedOrder.fulfillmentStatus,
+      transactionId: updatedOrder.transactionId,
       verifiedAt: admin.firestore.FieldValue.serverTimestamp(),
       paidAt: now,
       readyAt
@@ -187,9 +198,29 @@ async function markOrderPaid({ orderId, txRef, transactionId, amountPaid }) {
       alreadyPaid: false,
       paymentStatus: "PAID",
       orderId: resolvedOrderId,
-      readyAt
+      readyAt,
+      order: updatedOrder
     };
   });
+
+  if (txResult.ok && !txResult.alreadyPaid && !txResult.order?.whatsappNotifiedAt) {
+    sendAdminOrderWhatsApp(txResult.order)
+      .then(() =>
+        orderRef.set(
+          {
+            whatsappNotifiedAt: Date.now(),
+            whatsappNotifyStatus: "SENT"
+          },
+          { merge: true }
+        )
+      )
+      .catch((err) => {
+        console.error("Termii WhatsApp alert failed:", err);
+        orderRef.set({ whatsappNotifyStatus: "FAILED" }, { merge: true }).catch(() => {});
+      });
+  }
+
+  return txResult;
 }
 
 function pickVerifiedTxData(payload) {
@@ -324,24 +355,3 @@ app.post("/api/webhooks/flutterwave", async (req, res) => {
 
 const port = process.env.PORT || 8080;
 app.listen(port, () => console.log(`Adetams payment backend listening on ${port}`));
-
-import { sendAdminOrderWhatsApp } from "./services/termii.js";
-
-// Inside markOrderPaid, right after db.runTransaction(...) returns `txResult`:
-if (txResult.ok && !txResult.alreadyPaid && !txResult.order.whatsappNotifiedAt) {
-  sendAdminOrderWhatsApp(txResult.order)
-    .then(() =>
-      orderRef.set(
-        {
-          whatsappNotifiedAt: Date.now(),
-          whatsappNotifyStatus: "SENT"
-        },
-        { merge: true }
-      )
-    )
-    .catch((err) => {
-      console.error("Termii WhatsApp alert failed:", err);
-      orderRef.set({ whatsappNotifyStatus: "FAILED" }, { merge: true }).catch(() => {});
-    });
-}
-
