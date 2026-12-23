@@ -1104,10 +1104,7 @@ async function createOrderRecord(ids, subtotal, delFee, grandTotal, txRef, trans
   await saveOrderToCloud(record);
   attachOrderListener(record.orderId);
 
-  cart = {};
-  saveCart();
-  renderCart();
-  renderMenu();
+ 
   updateTrackerNavVisibility();
   return record;
 }
@@ -1194,6 +1191,10 @@ async function verifyReturnFromFlutterwave() {
       );
       saveTrackedOrders();
       attachOrderListener(resolvedOrderId);
+      cart = {};
+      saveCart();
+      renderCart();
+      renderMenu();
       renderTrackerContent();
       openTracker(true);
       toast("Payment verified! Order is now being prepared.");
