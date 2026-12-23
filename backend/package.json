@@ -1,6 +1,9 @@
 {
   "name": "adatams-payment-backend",
   "version": "1.0.0",
+  "engines": {
+    "node": "20.x"
+  },
   "type": "module",
   "scripts": {
     "start": "node server.js"
