@@ -3,403 +3,242 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Adetams Pastries</title>
-<meta name="description" content="Adetams: natural zobo and tigernut drinks, parfait, Korean hotdog, shawarma, savory meals and small bites. Order online with instant payment and live tracking.">
+<title>Adetams Pastries | Sweetness in Every Bite</title>
+<meta name="description" content="Zobo, tigernut drinks, noodles, savory meals, shawarma and small bites. Order now from Adetams in Alakahia, Port Harcourt.">
+<meta name="theme-color" content="#33110E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Montserrat:wght@600;700;800;900&display=swap">
 <link rel="icon" type="image/x-icon" href="img/1797785955829.png">
-<link rel="stylesheet" href="styles.css">
-<link rel="stylesheet" href="showcase.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --choc:#33110E; --choc2:#5A2A20; --gold:#F6C04A; --gold-l:#FFD982; --gold-d:#D9962B; --cream:#FFF3DC;
+    --font:"Montserrat",system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;background:var(--choc);overflow:hidden}
+  body{font-family:var(--font);color:var(--cream);-webkit-tap-highlight-color:transparent}
+
+  /* ---------- the video stage ---------- */
+  .stage{position:fixed;inset:0;background:var(--choc);overflow:hidden}
+  /* blurred copy of the current clip's picture fills the sides on wide screens */
+  .backdrop{position:absolute;inset:-6%;background-size:cover;background-position:center;filter:blur(34px) brightness(.55) saturate(1.15);transition:background-image .6s}
+  .clip{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s ease;background:transparent}
+  .clip.on{opacity:1}
+  .clip.cover{object-fit:cover}
+  .clip.contain{object-fit:contain}
+  /* on a wide screen (laptop) show portrait clips as a centred phone-shaped column, not zoomed in */
+  @media (min-aspect-ratio: 4/5){ .clip.cover{object-fit:contain} }
+
+  .shade{position:absolute;inset:0;pointer-events:none;
+    background:
+      linear-gradient(to bottom, rgba(51,17,14,.72) 0, rgba(51,17,14,0) 24%),
+      linear-gradient(to top, rgba(51,17,14,.94) 0, rgba(51,17,14,.55) 34%, rgba(51,17,14,0) 62%)}
+
+  /* ---------- top bar ---------- */
+  .top{position:absolute;left:0;right:0;top:0;padding:max(14px,env(safe-area-inset-top)) 16px 0;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .bars{display:flex;gap:6px;width:min(100%,520px)}
+  .bars i{flex:1;height:4px;border-radius:4px;background:rgba(255,243,220,.28);overflow:hidden;position:relative}
+  .bars i b{position:absolute;inset:0;transform-origin:left;transform:scaleX(0);background:var(--gold)}
+  .bars i.done b{transform:scaleX(1)}
+  .logo{height:clamp(54px,9vh,88px);filter:drop-shadow(0 6px 14px rgba(0,0,0,.55))}
+  .sound{position:absolute;right:14px;top:max(36px,calc(env(safe-area-inset-top) + 24px));width:46px;height:46px;border-radius:50%;border:1.5px solid rgba(255,243,220,.5);
+    background:rgba(51,17,14,.55);color:var(--cream);display:grid;place-items:center;cursor:pointer;backdrop-filter:blur(6px)}
+  .sound svg{width:22px;height:22px}
+  .sound .x{display:block}.sound.on .x{display:none}
+  .sound:focus-visible,.cta:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+
+  /* ---------- bottom: caption + button ---------- */
+  .bottom{position:absolute;left:0;right:0;bottom:0;padding:0 20px max(22px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;text-align:center;gap:12px}
+  .cap{font-weight:900;font-size:clamp(22px,3.5vh,36px);letter-spacing:.04em;text-transform:uppercase;color:var(--gold-l);text-shadow:0 3px 18px rgba(0,0,0,.7);min-height:1.2em;transition:opacity .4s,transform .4s}
+  .cap.out{opacity:0;transform:translateY(8px)}
+  .tag{font-weight:700;font-size:clamp(12px,1.9vh,16px);letter-spacing:.22em;text-transform:uppercase;color:var(--cream);opacity:.9}
+
+  .cta-wrap{position:relative;width:min(100%,460px);display:flex;flex-direction:column;align-items:center}
+  .tap-cue{
+    display:inline-flex;align-items:center;gap:8px;
+    padding:6px 14px;margin-bottom:4px;z-index:2;
+    border-radius:999px;
+    background:var(--choc);
+    border:1.5px solid var(--gold-l);
+    color:var(--gold-l);
+    font-size:12px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;
+    box-shadow:0 8px 20px rgba(0,0,0,.55);
+    pointer-events:none;
+    animation:pointBounce 1s ease-in-out infinite;
+  }
+  .tap-cue .hand{font-size:22px;line-height:1}
+  @keyframes pointBounce{
+    0%,100%{transform:translateY(0)}
+    50%{transform:translateY(6px)}
+  }
+
+  .cta{position:relative;appearance:none;border:0;cursor:pointer;font-family:var(--font);font-weight:900;font-size:clamp(16px,2.3vh,22px);letter-spacing:.04em;white-space:nowrap;text-transform:uppercase;
+    color:var(--choc);background:linear-gradient(180deg,var(--gold-l),var(--gold) 55%,var(--gold-d));padding:18px 24px;border-radius:999px;width:100%;
+    box-shadow:0 10px 30px rgba(246,192,74,.35),0 2px 0 rgba(255,255,255,.5) inset;animation:pulse 2.2s ease-in-out infinite;display:flex;align-items:center;justify-content:center;gap:12px;text-decoration:none}
+  .cta svg{width:24px;height:24px}
+  .cta:active{transform:scale(.97)}
+  @keyframes pulse{0%,100%{box-shadow:0 10px 30px rgba(246,192,74,.35),0 0 0 0 rgba(246,192,74,.55)}50%{box-shadow:0 10px 30px rgba(246,192,74,.35),0 0 0 16px rgba(246,192,74,0)}}
+  .where{font-size:clamp(10px,1.5vh,13px);white-space:nowrap;font-weight:500;opacity:.8}
+
+  /* tap-to-play hint, only shown if the browser blocks autoplay */
+  .hint{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:92px;height:92px;border-radius:50%;background:rgba(51,17,14,.7);border:2px solid var(--gold);display:none;place-items:center;cursor:pointer}
+  .hint.show{display:grid}
+  .hint svg{width:40px;height:40px;fill:var(--gold)}
+
+  .leave{position:fixed;inset:0;background:var(--choc);opacity:0;pointer-events:none;transition:opacity .35s;z-index:9}
+  .leave.go{opacity:1;pointer-events:auto}
+  @media (prefers-reduced-motion:reduce){.cta,.tap-cue{animation:none}.clip{transition:none}}
+</style>
 </head>
 <body>
 
-<header class="top">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Adetams home">
-      <svg viewBox="0 0 56 56" aria-hidden="true"><circle cx="28" cy="28" r="26" fill="#33110E" stroke="#B9812A" stroke-width="3"/><path d="M15 41 L28 13 L41 41 M20.5 31 H35.5" stroke="#FFD982" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
-      <span><b>ADETAMS</b><small>DRINKS &bull; PASTRIES &bull; MEALS</small></span>
-    </a>
-    <nav class="nav" aria-label="Main">
-      <a href="#menu">Menu</a>
-      <a href="#fullmenu">Price list</a>
-      <a href="#why">Why Adetams</a>
-      <a href="#reviews">Reviews</a>
-      <a href="#how">How to order</a>
-      <a href="#visit">Visit us</a>
-      <a href="#track" data-open-tracker>Track order</a>
-    </nav>
-    <div class="top-actions" style="display:flex;align-items:center;gap:10px">
-      <button class="btn btn-line track-pill" id="navTrackBtn" data-open-tracker aria-label="Track active order" style="padding:8px 14px;font-size:.82rem;display:none;border-color:#FFD982;color:#FFD982" type="button">
-        Track Order
-      </button>
-      <button class="cart-btn" data-open-cart aria-label="Open your order" type="button">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-        Order <span class="n cart-count">0</span>
-      </button>
-    </div>
-  </div>
-</header>
+<main class="stage" id="stage" aria-label="Adetams Pastries welcome video">
+  <div class="backdrop" id="backdrop"></div>
+  <video class="clip" id="vA" muted playsinline preload="auto" aria-hidden="true"></video>
+  <video class="clip" id="vB" muted playsinline preload="auto" aria-hidden="true"></video>
+  <div class="shade"></div>
 
-<main id="top">
-<section class="hero">
-  <div class="wrap">
-    <div>
-      <span class="eyebrow">Drinks &bull; Pastries &bull; Meals</span>
-      <h1>Sweetness in <span>every bite.</span></h1>
-      <p>Zobo and tigernut drinks made from real ingredients, plus parfait, Korean hotdog, shawarma, savory meals and small bites. Fresh from Alakahia.</p>
-      <div class="cta-row">
-        <a class="btn btn-gold" href="#menu">Order now
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-        <a class="btn btn-line" href="#visit">Find us</a>
-      </div>
-      <div class="hero-badges">
-        <span><i></i>100% Natural</span>
-        <span><i></i>45-Min Fresh Prep</span>
-        <span><i></i>Shawarma from 3 PM</span>
-      </div>
-    </div>
-    <div class="stage" aria-hidden="false">
-      <div class="disc"></div><div class="ring"></div>
-      <img class="bit" src="img/hf-1.webp" alt="" style="width:20%;left:6%;top:6%;animation-delay:-1s">
-      <img class="bit" src="img/gi-1.webp" alt="" style="width:20%;left:2%;bottom:14%;animation-delay:-3s">
-      <img class="bit" src="img/da-1.webp" alt="" style="width:15%;right:6%;top:10%;animation-delay:-2s">
-      <img class="bit" src="img/tn-2.webp" alt="" style="width:11%;right:4%;top:46%;animation-delay:-4s">
-      <img class="bit" src="img/cb-1.webp" alt="" style="width:21%;right:8%;bottom:6%;animation-delay:-1.6s">
-      <img class="bit" src="img/tn-4.webp" alt="" style="width:10%;left:40%;bottom:2%;animation-delay:-2.6s">
-      <img class="can z" src="img/can-zobo.webp" alt="Adetams Zobo drink can" width="475" height="900">
-      <img class="can t" src="img/can-tigernut.webp" alt="Adetams Tigernut drink can" width="475" height="900">
-    </div>
-  </div>
-</section>
-
-<div class="cats" aria-label="Menu categories"><div class="wrap"><div class="cat-row" id="catRow"></div></div></div>
-
-<section class="section" id="menu">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>What would you like today?</h2>
-      <p>Tap Add on anything you want, then pay securely online and track your 45-minute prep live.</p>
-    </div>
-    <div class="grid" id="grid"></div>
-  </div>
-</section>
-
-<section class="section showcase" id="fullmenu">
-  <div class="wrap">
-    <div class="sc-copy">
-      <span class="eyebrow">Full menu &amp; prices</span>
-      <h2>Swipe through the whole menu.</h2>
-      <p>Noodles, drinks and juices, shawarma combos and fresh smoothies. Swipe, tap a menu to see every price, pick what you want, then pay online.</p>
-      <ul>
-        <li><i>1</i><span>Swipe to browse each menu</span></li>
-        <li><i>2</i><span>Tap <b>See full menu</b>, pick your items and sizes</span></li>
-        <li><i>3</i><span>Tap <b>Checkout</b> and pay securely with Flutterwave</span></li>
-      </ul>
-      <button class="btn btn-dark" type="button" data-open-cart>Open my order</button>
-    </div>
-
-    <div class="sc" id="sc" role="region" aria-roledescription="carousel" aria-label="Adetams menus" tabindex="0">
-      <div class="sc-top">
-        <span class="sc-brand">ADE<b>TAMS</b></span>
-        <span class="sc-brand" id="scCount" style="font-weight:700;letter-spacing:.06em;color:var(--muted)">1 / 4</span>
-        <button class="sc-cart" type="button" data-open-cart aria-label="Open your order">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg>
-          <span class="sc-n cart-count">0</span>
-        </button>
-      </div>
-      <button class="sc-arrow prev" type="button" aria-label="Previous menu">&larr;</button>
-      <button class="sc-arrow next" type="button" aria-label="Next menu">&rarr;</button>
-      <div class="sc-view" aria-live="polite"></div>
-      <div class="sc-dots" aria-label="Choose a menu"></div>
-      <div class="sc-hint"><span>&larr;</span> Swipe to see more <span>&rarr;</span></div>
-      <div class="sc-bits" aria-hidden="true">
-        <img src="img/hf-1.webp" alt="" style="left:-6px"><img src="img/da-1.webp" alt="" style="left:44px;width:46px"><img src="img/gi-1.webp" alt="" style="right:40px;width:50px"><img src="img/cb-1.webp" alt="" style="right:-8px">
-      </div>
-      <div class="sc-scrim"></div>
-      <aside class="sc-sheet" aria-hidden="true" aria-label="Menu details">
-        <div class="sc-sh-head"><h3></h3><button class="sc-zoom" type="button" hidden>Fit</button><button class="sc-x" type="button" aria-label="Close">&times;</button></div>
-        <div class="sc-sh-body"></div>
-        <div class="sc-sh-foot"></div>
-      </aside>
-    </div>
-  </div>
-</section>
-
-<section class="section why" id="why">
-  <div class="wrap">
-    <div class="sec-head">
-      <h2>Why people choose Adetams</h2>
-      <p>Simple food and drinks, made with care.</p>
-    </div>
-    <div class="why-grid">
-      <div class="why-item">
-        <svg viewBox="0 0 48 48" fill="none" stroke="#F6C04A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M13 33C13 20 22 13 36 13c0 13-7 21-23 20zM13 33L26 20"/></svg>
-        <h3>100% Natural</h3><p>Our zobo and tigernut drinks are made from hibiscus, pineapple, ginger, tigernut, coconut and dates.</p>
-      </div>
-      <div class="why-item">
-        <svg viewBox="0 0 48 48" fill="none" stroke="#F6C04A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M24 35C13 28 12 19 18 17c3-1 5 1 6 3 1-2 3-4 6-3 6 2 5 11-6 18z"/></svg>
-        <h3>Healthy Choice</h3><p>Refreshing drinks and a parfait full of fruit, for when you want something good for you.</p>
-      </div>
-      <div class="why-item">
-        <svg viewBox="0 0 48 48" fill="none" stroke="#F6C04A" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M14 25l7 7 13-15"/></svg>
-        <h3>Great Taste</h3><p>From cheesy Korean hotdogs to smoky jollof and loaded shawarma (from 3:00 PM), every bite is made to satisfy.</p>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- LIVE CUSTOMER REVIEWS SECTION -->
-<section class="section reviews-sec" id="reviews" aria-label="Customer reviews">
-  <div class="wrap">
-    <div class="sec-head" style="display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px">
-      <div>
-        <span class="eyebrow">Customer Love</span>
-        <h2>What customers say</h2>
-        <p id="reviewSummaryText">Live reviews from people enjoying Adetams drinks, pastries, and meals.</p>
-      </div>
-      <div id="reviewRatingBadge" style="background:#FFF4D6;color:#33110E;padding:8px 14px;border-radius:999px;font-weight:800;font-size:.9rem">
-        &#9733; 5.0 <span style="font-weight:600;opacity:.8">(0 reviews)</span>
-      </div>
-    </div>
-
-    <div id="reviewsList" class="reviews-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin-top:20px">
-      <div class="empty" style="grid-column:1/-1;background:#FFFDF8;color:#33110E;border-radius:16px;padding:24px;text-align:center">
-        <b>No reviews loaded yet.</b><br>Tap <b>Review</b> on the bottom bar to share your experience with Adetams.
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- SPOTLIGHT SLIDESHOW: Natural Drinks first, then Food & Treats (excluding Tigernut) -->
-<section class="section spot" id="spotlight" aria-roledescription="carousel" aria-label="Featured drinks and meals">
-  <div class="wrap">
-    <div class="spot-art" id="spotArt">
-      <div class="disc"></div>
-      <img class="can" id="spotImgMain" src="img/can-zobo.webp" alt="Adetams Zobo and Tigernut natural drinks" style="height:72%;left:14%;top:12%;transform:rotate(-9deg)" loading="lazy">
-      <img class="can" id="spotImgSec" src="img/can-tigernut.webp" alt="" style="height:68%;left:46%;top:18%;transform:rotate(7deg);animation-delay:-2s" loading="lazy">
-      <img class="bit" src="img/tn-1.webp" alt="" style="width:11%;left:10%;bottom:12%" loading="lazy">
-      <img class="bit" src="img/da-2.webp" alt="" style="width:14%;right:6%;bottom:14%;animation-delay:-2s" loading="lazy">
-    </div>
-    <div class="spot-copy">
-      <span class="eyebrow" id="spotEyebrow">Our natural drinks</span>
-      <h2 id="spotTitle">Zobo and Tigernut, the natural way.</h2>
-      <p id="spotDesc">Crafted from real ingredients and served cold. Zobo brings a tangy, spiced hibiscus kick while tigernut delivers smooth, naturally sweet nourishment.</p>
-      <ul class="ing maroon" id="spotTagsPrimary" aria-label="Primary highlights">
-        <li>Hibiscus</li><li>Pineapple</li><li>Ginger</li>
-      </ul>
-      <ul class="ing" id="spotTagsSecondary" aria-label="Secondary highlights">
-        <li>Tigernut</li><li>Coconut</li><li>Dates</li>
-      </ul>
-
-      <div style="display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-top:14px">
-        <a class="btn btn-dark" id="spotCta" href="#menu" data-cat-jump="Beverages">See the drinks</a>
-        <div class="spot-controls" style="display:inline-flex;align-items:center;gap:8px">
-          <button type="button" id="spotPrev" class="copy" aria-label="Previous slide">&lsaquo;</button>
-          <span id="spotCounter" style="font-size:.85rem;font-weight:700;color:var(--choc,#33110E);min-width:44px;text-align:center">1 / 7</span>
-          <button type="button" id="spotNext" class="copy" aria-label="Next slide">&rsaquo;</button>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="section" id="how">
-  <div class="wrap">
-    <div class="sec-head"><h2>How to order</h2><p>Three quick steps. Freshly prepared in 45 minutes.</p></div>
-    <div class="steps">
-      <div class="step"><h3>1. Pick &amp; choose delivery</h3><p>Add your meals, drinks, or shawarma (available from 3:00 PM) and select Pickup or Delivery (+₦1,500).</p></div>
-      <div class="step"><h3>2. Pay securely online</h3><p>Complete payment instantly with Flutterwave using your card, bank transfer, or USSD.</p></div>
-      <div class="step"><h3>3. Track your 45-min prep</h3><p>Watch your live 45-minute countdown and get notified when ready for pickup or dispatched with our rider.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="section visit" id="visit">
-  <div class="wrap">
-    <div>
-      <span class="eyebrow">Visit or call us</span>
-      <h2>Come and taste the difference.</h2>
-      <p>Find us in Alakahia, opposite Assemblies Church.</p>
-      <div class="info">
-        <div class="row">
-          <svg viewBox="0 0 24 24" fill="#F6C04A" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>
-          <div><small>Address</small><b>Opposite Assemblies Church, Alakahia</b></div>
-          <button class="copy" type="button" data-copy="Opposite Assemblies Church, Alakahia">Copy</button>
-        </div>
-        <div class="row">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#F6C04A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>
-          <div><small>Phone / WhatsApp</small><b>0911 466 2901</b></div>
-          <button class="copy" type="button" data-copy="0911 466 2901">Copy</button>
-        </div>
-        <div class="row">
-          <svg viewBox="0 0 24 24" fill="#F6C04A" aria-hidden="true"><path d="M16.6 5.8A4.3 4.3 0 0 1 15.5 3h-3.1v12.4a2.6 2.6 0 1 1-2.6-2.6c.3 0 .5 0 .8.1V9.7a5.7 5.7 0 1 0 4.9 5.7V9a7.4 7.4 0 0 0 4.3 1.4V7.3a4.3 4.3 0 0 1-3.2-1.5z"/></svg>
-          <div><small>TikTok</small><b>@Adetams.ng</b></div>
-          <a class="copy" style="text-decoration:none" href="https://www.tiktok.com/@adetams.ng" target="_blank" rel="noopener">Open</a>
-        </div>
-      </div>
-    </div>
-    <div class="cta-card">
-      <h3>Hungry yet?</h3>
-      <p>Order online for pickup or delivery, or reach us on WhatsApp.</p>
-      <button class="btn btn-dark" type="button" data-open-cart>Open my order</button>
-      <a class="btn btn-line" style="border-color:var(--choc);color:var(--choc)" href="tel:+2349114662901">Call 0911 466 2901</a>
-      <a class="btn btn-line" style="border-color:var(--choc);color:var(--choc)" href="https://www.google.com/maps/search/?api=1&query=Opposite+Assemblies+Church+Alakahia" target="_blank" rel="noopener">Open in Google Maps</a>
-    </div>
-  </div>
-</section>
-</main>
-
-<footer>
-  <div class="wrap"><b>ADETAMS</b><span>Sweetness in Every Bite &bull; Alakahia</span><span>&copy; Adetams</span></div>
-</footer>
-
-<nav class="dock" aria-label="Quick bar">
-  <a href="#top"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/></svg>Home</a>
-  <a href="#menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></svg>Menu</a>
-  <button class="mid" type="button" data-open-cart aria-label="Open your order"><span class="c"><svg viewBox="0 0 24 24" fill="none" stroke="#33110E" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span class="n cart-count">0</span></span>Order</button>
-  <button type="button" data-open-tracker aria-label="Track order" style="background:none;border:none;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg>Track</button>
-  <button type="button" data-open-review aria-label="Write a review" style="background:none;border:none;color:inherit;font:inherit;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>Review</button>
-</nav>
-
-<div class="scrim" id="scrim"></div>
-
-<!-- WRITE A REVIEW MODAL -->
-<div class="review-modal" id="reviewModal" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:1200;align-items:center;justify-content:center;padding:16px;background:rgba(20,7,5,.72)">
-  <div class="review-card" style="background:#FFFDF8;color:#33110E;max-width:440px;width:100%;border-radius:20px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative">
-    <button type="button" id="closeReview" class="x" aria-label="Close review form" style="position:absolute;top:14px;right:14px">&times;</button>
-    <span class="eyebrow" style="color:#B9812A">Share Your Experience</span>
-    <h3 style="margin:4px 0 6px;font-family:var(--display)">Write a review</h3>
-    <p style="font-size:.88rem;opacity:.8;margin-bottom:14px">Tell other customers what you ordered and how it tasted.</p>
-
-    <form id="reviewForm" style="display:grid;gap:10px">
-      <div>
-        <label for="revName" style="display:block;font-size:.82rem;font-weight:700;margin-bottom:4px">Your name *</label>
-        <input id="revName" name="revName" type="text" placeholder="e.g. Chidinma O." maxlength="60" required style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(51,17,14,.25);font:inherit">
-      </div>
-
-      <div>
-        <label for="revRating" style="display:block;font-size:.82rem;font-weight:700;margin-bottom:4px">Rating *</label>
-        <select id="revRating" name="revRating" required style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(51,17,14,.25);font:inherit;background:#fff">
-          <option value="5" selected>5 Stars — Excellent</option>
-          <option value="4">4 Stars — Very Good</option>
-          <option value="3">3 Stars — Good</option>
-          <option value="2">2 Stars — Fair</option>
-          <option value="1">1 Star — Needs Improvement</option>
-        </select>
-      </div>
-
-      <div>
-        <label for="revItem" style="display:block;font-size:.82rem;font-weight:700;margin-bottom:4px">Item enjoyed (optional)</label>
-        <select id="revItem" name="revItem" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(51,17,14,.25);font:inherit;background:#fff">
-          <option value="">General order</option>
-          <option value="Zobo Drink">Zobo Drink</option>
-          <option value="Tigernut Drink">Tigernut Drink</option>
-          <option value="Fruit Parfait">Fruit Parfait</option>
-          <option value="Korean Hotdog">Korean Hotdog</option>
-          <option value="Jollof and Chicken">Jollof and Chicken</option>
-          <option value="Shawarma">Shawarma</option>
-          <option value="Golden Fries">Golden Fries</option>
-          <option value="Smoothie">Smoothie</option>
-        </select>
-      </div>
-
-      <div>
-        <label for="revComment" style="display:block;font-size:.82rem;font-weight:700;margin-bottom:4px">Your review *</label>
-        <textarea id="revComment" name="revComment" rows="3" placeholder="How was the taste, packaging, or delivery?" maxlength="300" required style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid rgba(51,17,14,.25);font:inherit;resize:vertical"></textarea>
-      </div>
-
-      <button type="submit" class="btn btn-gold" id="submitReviewBtn" style="width:100%;justify-content:center;cursor:pointer;margin-top:4px">
-        Post Review
-      </button>
-    </form>
-  </div>
-</div>
-
-<!-- ORDER & CHECKOUT DRAWER -->
-<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Your order">
-  <div class="d-head">
-    <h3>Your order</h3>
-    <button class="x" type="button" data-close-cart aria-label="Close">&times;</button>
+  <div class="top">
+    <div class="bars" id="bars" aria-hidden="true"></div>
+    <img class="logo" src="img/1797785955829.png" alt="Adetams Pastries">
   </div>
 
-  <div class="d-list" id="dList"></div>
+  <button class="sound" id="sound" type="button" aria-label="Turn sound on">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z" fill="currentColor"/><path class="w" d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/><path class="x" d="m16 9 6 6M22 9l-6 6"/></svg>
+  </button>
 
-  <div class="d-foot">
-    <!-- Fulfillment Option Toggle: Pickup vs Delivery (+₦1,500) -->
-    <div class="fulfillment-toggle" role="group" aria-label="Order method" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-      <button type="button" class="fulfill-btn active" data-fulfillment="pickup" style="padding:10px;border-radius:10px;border:2px solid var(--choc,#33110E);background:var(--choc,#33110E);color:#FFD982;font-weight:700;cursor:pointer">
-        Pickup (Free)
-      </button>
-      <button type="button" class="fulfill-btn" data-fulfillment="delivery" style="padding:10px;border-radius:10px;border:2px solid var(--choc,#33110E);background:transparent;color:var(--choc,#33110E);font-weight:700;cursor:pointer">
-        Delivery (+₦1,500)
-      </button>
-    </div>
+  <div class="hint" id="hint" role="button" aria-label="Play video"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></div>
 
-    <!-- Price Summary -->
-    <div class="price-breakdown" style="font-size:.9rem;color:var(--choc,#33110E);margin-bottom:10px;display:grid;gap:4px">
-      <div style="display:flex;justify-content:space-between"><span>Items subtotal</span><span id="dSub">₦0</span></div>
-      <div style="display:flex;justify-content:space-between"><span>Delivery fee</span><span id="dDelFee">₦0</span></div>
-      <div style="display:flex;justify-content:space-between;font-size:1.05rem;border-top:1px solid rgba(51,17,14,.15);padding-top:6px;margin-top:2px">
-        <b>Total to pay</b>
-        <b id="dTotal" style="font-family:var(--display);color:var(--choc,#33110E)">₦0</b>
+  <div class="bottom">
+    <div class="cap" id="cap">&nbsp;</div>
+    <div class="tag">Sweetness in Every Bite</div>
+    <div class="cta-wrap">
+      <div class="tap-cue" aria-hidden="true">
+        <span class="hand">👇</span>
+        <span>Tap here to order</span>
       </div>
-    </div>
-
-    <!-- Customer Details (Required for Flutterwave & Dispatch) -->
-    <input id="cName" type="text" placeholder="Your full name *" autocomplete="name" required>
-    <input id="cPhone" type="tel" placeholder="Phone / WhatsApp number *" autocomplete="tel" required>
-    <input id="cEmail" type="email" placeholder="Email address (for payment receipt) *" autocomplete="email" required>
-
-    <!-- Delivery Location Section (Shown when Delivery is selected) -->
-    <div id="deliveryFields" style="display:none;margin-top:6px">
-      <input id="cAddress" type="text" placeholder="Delivery address & closest landmark (e.g. Choba, Alakahia) *" autocomplete="street-address">
-    </div>
-
-    <textarea id="cNote" placeholder="Extra instructions (e.g. pepper level, allergies - optional)"></textarea>
-
-    <!-- Prep Time Notice -->
-    <p class="prep-badge" id="prepNotice" style="font-size:.8rem;background:#FFF4D6;color:#33110E;padding:8px 10px;border-radius:8px;margin:4px 0 8px;font-weight:600">
-      &#9201; Estimated prep time: 45 minutes after payment confirmation.
-    </p>
-
-    <!-- Primary Flutterwave Checkout -->
-    <button type="button" class="btn btn-gold" id="payFlw" style="width:100%;justify-content:center;cursor:pointer" disabled>
-      Pay Now with Flutterwave
-    </button>
-    <p class="d-note">Instant card, bank transfer, or USSD checkout. Live 45-min prep tracking starts immediately after payment.</p>
-  </div>
-</aside>
-
-<!-- LIVE CUSTOMER ORDER TRACKER MODAL -->
-<div class="tracker-modal" id="trackerModal" aria-hidden="true" style="display:none;position:fixed;inset:0;z-index:1200;align-items:center;justify-content:center;padding:16px;background:rgba(20,7,5,.72)">
-  <div class="tracker-card" style="background:#FFFDF8;color:#33110E;max-width:440px;width:100%;border-radius:20px;padding:22px;box-shadow:0 20px 50px rgba(0,0,0,.35);position:relative">
-    <button type="button" id="closeTracker" class="x" aria-label="Close tracker" style="position:absolute;top:14px;right:14px">&times;</button>
-    <span class="eyebrow" style="color:#B9812A">Live Order Status</span>
-    <h3 id="trkTitle" style="margin:4px 0 6px;font-family:var(--display)">No active order yet</h3>
-    <p id="trkMeta" style="font-size:.88rem;opacity:.8;margin-bottom:14px">Place an order and pay with Flutterwave to track your 45-minute preparation countdown here.</p>
-
-    <div id="trkActiveBox" style="display:none">
-      <div style="background:#33110E;color:#FFD982;border-radius:14px;padding:16px;text-align:center;margin-bottom:14px">
-        <small style="text-transform:uppercase;letter-spacing:.08em;opacity:.85;display:block" id="trkTimerLabel">Prep Countdown</small>
-        <div id="trkCountdown" style="font-family:var(--display);font-size:2.1rem;font-weight:900;margin:4px 0">45:00</div>
-        <span id="trkStatusBadge" style="display:inline-block;background:#F6C04A;color:#33110E;font-weight:800;font-size:.8rem;padding:4px 12px;border-radius:999px">
-          Preparing your order
-        </span>
-      </div>
-
-      <div id="trkItemsSummary" style="font-size:.88rem;background:#F7EFE2;padding:12px;border-radius:12px;margin-bottom:14px"></div>
-
-      <a id="trkWhatsappBtn" class="btn btn-gold" href="#" target="_blank" rel="noopener" style="width:100%;justify-content:center">
-        Send Paid Receipt on WhatsApp
+      <a class="cta" id="cta" href="order.html">
+        Place an order now
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
       </a>
     </div>
+    <div class="where">Opposite Assemblies Church, Alakahia &bull; 0911 466 2901</div>
   </div>
-</div>
+</main>
+<div class="leave" id="leave"></div>
 
-<div class="toast" id="toast" role="status"></div>
+<script>
+(function () {
+  "use strict";
 
-<script type="module" src="app.js"></script>
-<script src="showcase.js" defer></script>
+  /* ============ EDIT HERE ============ */
+  var ORDER_URL = "order.html";
+
+  var CLIPS = [
+     { src: "img/gemini_generated_video_8b3b8e89.mp4",    poster: "intro/drinks.jpg",    caption: "Zobo & Tigernut Drinks", fit: "cover"   },
+    { src: "img/FAYPinterestmarketing_pindown.io_1798122590.mp4", poster: "intro/spaghetti.jpg", caption: "Savory Meals",           fit: "cover"   },
+    { src: "img/easyrecipes_4u_pindown.io_1798125551.mp4",   poster: "intro/noodles.jpg",   caption: "Noodles",                fit: "cover"   },
+    { src: "img/Adetams_fries.mp4",     poster: "intro/bites.jpg",     caption: "Small Bites",            fit: "contain" },
+    { src: "img/shawarma-animation.mp4",    poster: "intro/plated.jpg",    caption: "Fresh & Hot",            fit: "cover"   }
+  ];
+  /* =================================== */
+
+  var $ = function (id) { return document.getElementById(id); };
+  var vids = [$("vA"), $("vB")], backdrop = $("backdrop"), cap = $("cap"), barsEl = $("bars");
+  var soundBtn = $("sound"), hint = $("hint"), cta = $("cta"), leave = $("leave");
+  var cur = 0, active = 0, muted = true, raf = 0, started = false;
+
+  cta.setAttribute("href", ORDER_URL);
+
+  CLIPS.forEach(function () { var i = document.createElement("i"); i.appendChild(document.createElement("b")); barsEl.appendChild(i); });
+  var segs = barsEl.children;
+
+  function load(v, idx) {
+    var c = CLIPS[idx];
+    v.className = "clip " + (c.fit === "contain" ? "contain" : "cover");
+    v.poster = c.poster;
+    v.src = c.src;
+    v.muted = muted;
+    v.load();
+  }
+
+  function setCaption(text) {
+    cap.classList.add("out");
+    setTimeout(function () { cap.textContent = text; cap.classList.remove("out"); }, 280);
+  }
+
+  function paintBars() {
+    var v = vids[active], p = v.duration ? v.currentTime / v.duration : 0;
+    for (var i = 0; i < segs.length; i++) {
+      var b = segs[i].firstChild;
+      segs[i].className = i < cur ? "done" : "";
+      b.style.transform = i === cur ? "scaleX(" + Math.min(1, p) + ")" : "";
+    }
+    raf = requestAnimationFrame(paintBars);
+  }
+
+  function show(idx) {
+    cur = idx;
+    var v = vids[active];
+    backdrop.style.backgroundImage = "url(" + CLIPS[idx].poster + ")";
+    setCaption(CLIPS[idx].caption);
+    v.currentTime = 0;
+    var pr = v.play();
+    if (pr && pr.catch) pr.catch(function () { hint.classList.add("show"); });
+    v.classList.add("on");
+    var nextIdx = (idx + 1) % CLIPS.length, other = vids[1 - active];
+    other.classList.remove("on");
+    load(other, nextIdx);
+  }
+
+  function next() {
+    var from = vids[active];
+    active = 1 - active;
+    var idx = (cur + 1) % CLIPS.length;
+    show(idx);
+    setTimeout(function () { from.pause(); }, 750);
+  }
+
+  vids.forEach(function (v) {
+    v.addEventListener("ended", function () { if (v === vids[active]) next(); });
+    v.addEventListener("error", function () { if (v === vids[active]) setTimeout(next, 300); });
+  });
+
+  function start() {
+    if (started) return; started = true;
+    load(vids[0], 0);
+    active = 0;
+    vids[0].addEventListener("loadeddata", function once() { vids[0].removeEventListener("loadeddata", once); show(0); });
+    cancelAnimationFrame(raf); paintBars();
+  }
+
+  soundBtn.addEventListener("click", function () {
+    muted = !muted;
+    vids.forEach(function (v) { v.muted = muted; });
+    soundBtn.classList.toggle("on", !muted);
+    soundBtn.setAttribute("aria-label", muted ? "Turn sound on" : "Turn sound off");
+    if (vids[active].paused) vids[active].play().catch(function () {});
+  });
+
+  function resume() { hint.classList.remove("show"); var v = vids[active]; if (v.paused) v.play().catch(function () {}); }
+  hint.addEventListener("click", resume);
+
+  cta.addEventListener("click", function (e) {
+    e.preventDefault();
+    leave.classList.add("go");
+    setTimeout(function () { location.href = ORDER_URL; }, 320);
+  });
+
+  window.addEventListener("pageshow", function (e) { leave.classList.remove("go"); if (e.persisted && started) resume(); });
+  document.addEventListener("visibilitychange", function () {
+    var v = vids[active];
+    if (document.hidden) v.pause(); else if (started) v.play().catch(function () {});
+  });
+
+  start();
+})();
+</script>
+<script type="module" src="idle-return.js"></script>
 </body>
 </html>
