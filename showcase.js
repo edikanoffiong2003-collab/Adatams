@@ -1,10 +1,10 @@
 /* Swipe menu showcase: drag/swipe, arrows, dots, keyboard, bottom sheet. */
 (function () {
     const SLIDES = [
-    { id: "noodles", title: "Noodles Menu", price: "From ₦1,800", sub: "Classic, protein and special noodles", img: "img/menu-noodles.webp", alt: "Adetams noodles menu with prices", list: "noodles" },
-    { id: "drinks", title: "Drinks & Juices", price: "₦2,500 (500ml) · ₦3,000 (750ml)", sub: "Zobo, tigernut, detox, beetroot and fresh juices", img: "img/menu-drinks.webp", alt: "Adetams drinks and juices price list", list: "drinks" },
-    { id: "shawarma", title: "Shawarma & Combos", price: "Beef shawarma ₦3,000", sub: "Combos with zobo, tigernut, smoothie or juice", img: "img/menu-shawarma.webp", alt: "Adetams shawarma menu with combos", list: "shawarma" },
-    { id: "smoothie", title: "Fresh Smoothies", price: "₦2,000 (500ml) · ₦3,500 (750ml)", sub: "Kiwi, berry, mango and more, blended fresh", img: "img/smoothies-row.webp", alt: "Four fresh smoothies in clear cups", cut: true, list: "smoothie" }
+    { id: "noodles", title: "Noodles Menu", price: "From ₦1,800", sub: "Classic, protein and special noodles", img: "/img/menu-noodles.webp", alt: "Adetams noodles menu with prices", list: "noodles" },
+    { id: "drinks", title: "Drinks & Juices", price: "₦2,500 (500ml) · ₦3,000 (750ml)", sub: "Zobo, tigernut, detox, beetroot and fresh juices", img: "/img/menu-drinks.webp", alt: "Adetams drinks and juices price list", list: "drinks" },
+    { id: "shawarma", title: "Shawarma & Combos", price: "Beef shawarma ₦3,000", sub: "Combos with zobo, tigernut, smoothie or juice", img: "/img/menu-shawarma.webp", alt: "Adetams shawarma menu with combos", list: "shawarma" },
+    { id: "smoothie", title: "Fresh Smoothies", price: "₦2,000 (500ml) · ₦3,500 (750ml)", sub: "Kiwi, berry, mango and more, blended fresh", img: "/img/smoothies-row.webp", alt: "Four fresh smoothies in clear cups", cut: true, list: "smoothie" }
   ];
   /* What shows when you tap "See full menu". Each entry is an item id from the MENU in app.js,
      or [display name, id for 500ml, id for 750ml] for drinks sold in two sizes. Prices come from app.js. */
